@@ -1,0 +1,58 @@
+# ============================================================
+# btbj GitHub Actions: deploy (self-hosted runner)
+# ============================================================
+# 触发:push 到 main
+#
+# Runner:阿里云 ECS 自托管的 GitHub Runner (self-hosted 容器模式)
+#   - 容器挂载宿主 /data 到容器 /data
+#   - Runner 工作目录 --work /data/_gh_runner_work
+#   - Runner label:lamborai-shared, docker, self-hosted, aliyun, alpine
+#
+# 流程:
+#   1. checkout 代码到 $GITHUB_WORKSPACE (= /data/_gh_runner_work/btbj)
+#   2. 清空 /data/btbj,再 cp -r 完整覆盖(等同 git pull 后的目录状态)
+#
+# Secrets:不需要(没有 docker / 没有 ACR push / 没有 SSH)
+#
+# Nginx 端保持不变:Nginx 服务目录 = /data/btbj
+
+name: Deploy btbj
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy btbj (static sync)
+    runs-on: [self-hosted, docker, aliyun]
+    concurrency:
+      group: deploy-btbj
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: .   # checkout 到 $GITHUB_WORKSPACE 本身
+
+      - name: Sync to /data/btbj (Nginx served)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -e
+          TARGET=/data/btbj
+
+          # 首次部署:确保目录存在
+          if [ ! -d "$TARGET" ]; then
+            echo "首次部署,创建 $TARGET..."
+            mkdir -p "$TARGET"
+          fi
+
+          # 全量覆盖:清空目标目录,再 cp -r 把当前 workspace 拷过去
+          # 等同"git pull"后的目录状态(所有文件按 HEAD 完整替换)
+          # 不保留 .git / .github / node_modules(避免污染生产目录)
+          cd "$TARGET"
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -r "$GITHUB_WORKSPACE"/. ./
+
+          echo "✅ btbj 静态资源同步至 $TARGET"
+          echo "📁 文件数: $(find $TARGET -type f | wc -l)"
+          echo "🕒 完成时间: $(date '+%Y-%m-%d %H:%M:%S %Z')"

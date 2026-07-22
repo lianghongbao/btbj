@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swoole 核心知识点深度解析 - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 56px 24px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .swoole-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(255, 165, 0, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD700;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            color: #8B4513;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .learning-medal { display: none; }
+            .module-stats { gap: 24px; }
+            .stat-item::after { display: none; }
+            .module-title { font-size: 1.8rem; }
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .chapter-nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .chapter-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, #10B981, #059669);
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid #E5E7EB;
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 16px; }
+            .chapter-number {
+                width: 48px;
+                height: 48px;
+                font-size: 1.25rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+            .module-stats { gap: 16px; }
+            .stat-item::after { display: none; }
+            .module-title { font-size: 1.5rem; padding: 0 8px; }
+            .module-subtitle { font-size: 0.9rem; padding: 0 8px; }
+            .module-header { padding: 32px 12px 28px; }
+            .content-wrapper { padding: 16px 12px 48px; }
+
+            .chapter-navigation {
+                flex-direction: column;
+                gap: 12px;
+                padding: 12px;
+            }
+            .chapter-nav-left, .chapter-nav-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .chapter-nav-info {
+                display: none;
+            }
+            .chapter-nav-btn {
+                padding: 6px 12px;
+                font-size: 0.8rem;
+            }
+
+            .nav-footer {
+                flex-direction: column;
+                gap: 8px;
+                padding: 16px;
+            }
+            .nav-footer-btn {
+                padding: 10px 16px;
+            }
+
+            .table-wrapper {
+                margin: 12px -12px;
+                padding: 0 12px;
+            }
+
+            .flow-diagram {
+                padding: 16px 12px;
+                margin: 12px 0;
+                overflow-x: auto;
+            }
+
+            .flow-diagram pre {
+                font-size: 0.75rem;
+                white-space: pre-wrap;
+                word-break: break-all;
+            }
+
+            pre {
+                padding: 12px;
+                font-size: 0.8rem;
+                margin: 12px -12px;
+                border-radius: 0;
+            }
+
+            .info-box, .highlight-box {
+                padding: 12px;
+                margin: 12px -12px;
+                border-radius: 0;
+            }
+
+            .card-content ul {
+                padding-left: 16px;
+            }
+
+            .card-content li {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="swoole-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">Swoole</div>
+                    <div class="medal-number">10</div>
+                    <div class="medal-text">章节</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                Swoole
+            </div>
+            <h1 class="module-title">Swoole 核心知识点深度解析</h1>
+            <p class="module-subtitle">进程线程协程模型 · EventLoop 事件循环 · Server 架构 · 协程调度 · 异步 I/O · 内存管理</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">55</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">10</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">35</div>
+                    <div class="stat-label">高频题</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">12</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">Swoole 基础概念</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · Swoole 系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "Swoole 基础概念",
+                content: `<h3 style="margin: 16px 0 8px">Swoole 是什么？</h3>
+                <p>Swoole 是 PHP 的高性能协程框架，为 PHP 提供了异步并行 I/O 和协程能力。它基于 Reactor 模型，可以开发高性能 TCP/UDP 服务器。</p>
+                <div class="info-box">
+                    <p><strong>💡 核心定位：</strong>Swoole 不是框架，而是一个扩展库。它解决了 PHP 长期被诟病的"同步阻塞"问题，让 PHP 可以开发高性能网络应用。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Swoole 核心特性</h3>
+                <ul>
+                    <li><strong>异步非阻塞 I/O</strong>：基于 epoll/kqueue 等多路复用技术</li>
+                    <li><strong>协程支持</strong>：4.0+ 支持协程，用同步方式写异步代码</li>
+                    <li><strong>多进程/多线程</strong>：Master-Worker 模型</li>
+                    <li><strong>TCP/UDP 服务器</strong>：内置高性能服务器</li>
+                    <li><strong>WebSocket 服务器</strong>：支持聊天室、推送等场景</li>
+                    <li><strong>异步 MySQL/Redis/HTTP</strong>：异步客户端</li>
+                    <li><strong>定时器、进程管理</strong>：完善的任务调度</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Swoole vs 传统 PHP</h3>
+                <pre>传统 PHP-FPM：
+请求1 → 创建进程 → 处理 → 释放进程
+请求2 → 创建进程 → 处理 → 释放进程
+请求3 → 创建进程 → 处理 → 释放进程
+
+Swoole：
+Worker进程常驻 → 处理请求1 → 处理请求2 → 处理请求3...
+</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>传统 PHP-FPM 每个请求都要创建和销毁进程，开销大；Swoole 采用常驻进程，请求复用，性能提升 10-100 倍。</p>
+                </div>`
+            },
+            {
+                title: "进程/线程/协程模型",
+                content: `<h3 style="margin: 16px 0 8px">Master + Manager + Worker 模型</h3>
+                <p>Swoole 采用经典的多进程架构：</p>
+                <ul>
+                    <li><strong>Master 进程</strong>：管理 Reactor 线程，监听端口，接受连接</li>
+                    <li><strong>Manager 进程</strong>：管理 Worker 进程，负责创建、退出、重启</li>
+                    <li><strong>Worker 进程</strong>：处理实际业务逻辑，在 PHP 环境中运行</li>
+                </ul>
+                <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────┐
+│                   Master 进程               │
+│         (管理 Reactor 线程、接受连接)         │
+└─────────────────────────────────────────────┘
+                      │
+         ┌────────────┴────────────┐
+         │                         │
+┌────────┴────────┐         ┌────────┴────────┐
+│   Manager 进程  │         │   Manager 进程  │
+│   (管理 Worker) │         │   (管理 Worker) │
+└────────┬────────┘         └────────┬────────┘
+         │                         │
+    ┌────┴────┬────┐          ┌────┴────┬────┐
+    │Worker   │Worker│        │Worker   │Worker│
+    └─────────┴─────┘          └─────────┴─────┘
+         (处理业务逻辑)           (处理业务逻辑)</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">Reactor 模型</h3>
+                <p>Swoole 的 Reactor 线程负责处理 I/O 事件：</p>
+                <ul>
+                    <li><strong>Linux</strong>：epoll（高性能，边缘触发）</li>
+                    <li><strong>macOS</strong>：kqueue</li>
+                    <li><strong>Windows</strong>：select（兼容）</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 通俗理解：</strong>Reactor 像前台接待员，收到访客（I/O 事件）后交给对应处理者（Worker）。一个 Reactor 可以处理成千上万的连接。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">进程 vs 线程 vs 协程</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>维度</th><th>进程</th><th>线程</th><th>协程</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>调度者</td><td>操作系统</td><td>操作系统</td><td>程序自己</td></tr>
+                            <tr><td>切换开销</td><td>大（MB 级）</td><td>中（KB 级）</td><td>极小（字节级）</td></tr>
+                            <tr><td>资源占用</td><td>独立地址空间</td><td>共享进程资源</td><td>共享线程资源</td></tr>
+                            <tr><td>并发能力</td><td>数十到数百</td><td>数千</td><td>数十万</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>Swoole 4.0+ 的协程是用户态调度，切换开销极小，可以轻松支撑数十万并发连接。</p>
+                </div>`
+            },
+            {
+                title: "EventLoop 事件循环",
+                content: `<h3 style="margin: 16px 0 8px">事件循环原理</h3>
+                <p>Swoole 的 EventLoop 基于 epoll/select/kqueue 等 I/O 多路复用机制：</p>
+                <pre>while (true) {
+    // 等待事件发生
+    events = epoll_wait(epfd, timeout);
+
+    for (event in events) {
+        if (event.type == ACCEPT) {
+            // 处理新连接
+            accept_conn();
+        } else if (event.type == READ) {
+            // 处理读事件
+            read_data();
+        } else if (event.type == WRITE) {
+            // 处理写事件
+            write_data();
+        }
+    }
+}</pre>
+                <h3 style="margin: 16px 0 8px">事件类型</h3>
+                <ul>
+                    <li><strong>ACCEPT</strong>：新连接建立</li>
+                    <li><strong>READ</strong>：数据可读</li>
+                    <li><strong>WRITE</strong>：可写事件（发送缓冲区有空间）</li>
+                    <li><strong>TIMEOUT</strong>：定时器超时</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 关键点：</strong>EventLoop 是单线程的，但通过 epoll 可以同时监听大量 fd。当某个 fd 就绪时，才处理，避免忙轮询。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">epoll vs select</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特性</th><th>epoll</th><th>select</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>最大 fd 数</td><td>无限制（受内存）</td><td>1024</td></tr>
+                            <tr><td>时间复杂度</td><td>O(1)</td><td>O(n)</td></tr>
+                            <tr><td>工作模式</td><td>边缘触发 ET</td><td>水平触发 LT</td></tr>
+                            <tr><td>跨平台</td><td>Linux only</td><td>全平台</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>生产环境 Linux 必用 epoll，支持百万级并发连接。select 因 fd 限制和 O(n) 扫描，不适合高并发场景。</p>
+                </div>`
+            },
+            {
+                title: "Server 架构",
+                content: `<h3 style="margin: 16px 0 8px">HTTP 服务器</h3>
+                <pre>use Swoole\Http\Server;
+use Swoole\Http\Request;
+use Swoole\Http\Response;
+
+$server = new Server('0.0.0.0', 9501);
+
+$server->on('start', function (Server $server) {
+    echo "HTTP Server started at http://0.0.0.0:9501\\n";
+});
+
+$server->on('request', function (Request $request, Response $response) {
+    $response->header('Content-Type', 'text/plain');
+    $response->end('Hello Swoole!');
+});
+
+$server->start();</pre>
+                <h3 style="margin: 16px 0 8px">WebSocket 服务器</h3>
+                <pre>use Swoole\WebSocket\Server;
+
+$ws = new WebSocket('0.0.0.0', 9502);
+
+$ws->on('open', function ($ws, $request) {
+    echo "WebSocket connection established\\n";
+});
+
+$ws->on('message', function ($ws, $frame) {
+    echo "Received: {$frame->data}\\n";
+    $ws->push($frame->fd, 'Server: ' . $frame->data);
+});
+
+$ws->on('close', function ($ws, $fd) {
+    echo "WebSocket connection closed\\n";
+});
+
+$ws->start();</pre>
+                <h3 style="margin: 16px 0 8px">TCP 服务器</h3>
+                <pre>$tcp = new Swoole\Server('0.0.0.0', 9503);
+
+$tcp->set([
+    'worker_num' => 4,
+    'max_request' => 10000,
+]);
+
+$tcp->on('connect', function ($srv, $fd) {
+    echo "TCP Client connected: $fd\\n";
+});
+
+$tcp->on('receive', function ($srv, $fd, $reactor_id, $data) {
+    echo "Received from $fd: $data\\n";
+    $srv->send($fd, "Server: $data");
+});
+
+$tcp->on('close', function ($srv, $fd) {
+    echo "TCP Client closed: $fd\\n";
+});
+
+$tcp->start();</pre>
+                <div class="info-box">
+                    <p><strong>💡 重要事件：</strong>onConnect（连接建立）、onReceive（数据到达）、onClose（连接关闭）、onTask（异步任务）、onFinish（任务完成）。</p>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>Server 的三种类型：HTTP（专门处理 HTTP）、WebSocket（支持 ws 协议）、TCP（通用协议）。根据业务场景选择。</p>
+                </div>`
+            },
+            {
+                title: "协程编程",
+                content: `<h3 style="margin: 16px 0 8px">协程基础</h3>
+                <p>Swoole 4.0 引入协程支持，使用 yield 关键字实现协程切换：</p>
+                <pre>go(function () {
+    echo "协程开始\\n";
+
+    co::sleep(1);  // 模拟异步操作，yield 让出 CPU
+
+    echo "协程结束\\n";
+});
+
+echo "主进程继续执行\\n";</pre>
+                <div class="info-box">
+                    <p><strong>💡 关键概念：</strong>go() 创建协程，co::sleep() 会 yield 让出 CPU，事件循环在 I/O 完成后恢复协程。用同步代码实现异步性能。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">协程调度器</h3>
+                <p>协程调度器负责管理协程的创建、调度、销毁：</p>
+                <pre>┌─────────────────────────────────────┐
+│         协程调度器 (Scheduler)        │
+├─────────────────────────────────────┤
+│  协程1 ──→ 阻塞(I/O) ──→ 挂起       │
+│  协程2 ──→ 阻塞(I/O) ──→ 挂起       │
+│  协程3 ──→ 阻塞(I/O) ──→ 挂起       │
+├─────────────────────────────────────┤
+│  等待 I/O 完成后，协程重新恢复        │
+└─────────────────────────────────────┘</pre>
+                <h3 style="margin: 16px 0 8px">协程 Channel</h3>
+                <p>Channel 用于协程间通信，实现生产者-消费者模式：</p>
+                <pre>$chan = new Swoole\\Coroutine\\Channel(1);
+
+go(function () use ($chan) {
+    echo "协程1 开始\\n";
+    $data = $chan->pop();  // 阻塞等待
+    echo "收到数据: $data\\n";
+});
+
+go(function () use ($chan) {
+    echo "协程2 开始\\n";
+    co::sleep(1);
+    $chan->push('Hello from 协程2');
+});</pre>
+                <h3 style="margin: 16px 0 8px">协程队列</h3>
+                <p>Swoole 提供了高性能协程队列：</p>
+                <pre>$queue = new Swoole\\Coroutine\\Queue();
+
+go(function () use ($queue) {
+    for ($i = 0; $i < 10; $i++) {
+        $queue->push($i);
+    }
+});
+
+go(function () use ($queue) {
+    while (!$queue->isEmpty()) {
+        $data = $queue->pop();
+        echo "消费: $data\\n";
+    }
+});</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>协程的优势：用同步方式写代码，获得异步性能。协程切换在用户态完成，比线程切换快 100 倍以上。</p>
+                </div>`
+            },
+            {
+                title: "异步 I/O",
+                content: `<h3 style="margin: 16px 0 8px">异步 vs 同步</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>行为</th><th>代码风格</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>同步</td><td>阻塞等待结果</td><td>串行执行</td></tr>
+                            <tr><td>异步</td><td>立即返回，事后回调</td><td>回调函数</td></tr>
+                            <tr><td>协程</td><td>yield 让出，I/O 完成后恢复</td><td>同步风格</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">异步文件 I/O</h3>
+                <pre>go(function () {
+    // 异步读取文件
+    $content = co::readFile('/path/to/file.txt');
+    echo "文件内容: $content\\n";
+});
+
+go(function () {
+    // 异步写入文件
+    co::writeFile('/path/to/file.txt', 'Hello Swoole');
+});</pre>
+                <h3 style="margin: 16px 0 8px">异步 MySQL</h3>
+                <pre>go(function () {
+    $mysql = new Swoole\\Coroutine\\MySQL;
+
+    $mysql->connect([
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'user' => 'root',
+        'password' => 'password',
+        'database' => 'test',
+    ]);
+
+    $result = $mysql->query('SELECT * FROM users LIMIT 10');
+    var_dump($result);
+});</pre>
+                <h3 style="margin: 16px 0 8px">异步 Redis</h3>
+                <pre>go(function () {
+    $redis = new Swoole\\Coroutine\\Redis;
+
+    $redis->connect('127.0.0.1', 6379);
+
+    $redis->set('key', 'value');
+    $value = $redis->get('key');
+
+    echo "Redis value: $value\\n";
+});</pre>
+                <h3 style="margin: 16px 0 8px">异步 HTTP 客户端</h3>
+                <pre>go(function () {
+    $http = new Swoole\\Coroutine\\Http\\Client('api.example.com', 80);
+
+    $http->get('/users');
+    $body = $http->body;
+
+    echo "Response: $body\\n";
+});</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>异步 I/O 的核心优势：在等待 I/O 时可以处理其他请求。协程让异步代码用同步方式编写，性能和可读性兼得。</p>
+                </div>`
+            },
+            {
+                title: "内存管理",
+                content: `<h3 style="margin: 16px 0 8px">内存池</h3>
+                <p>Swoole 使用内存池减少内存分配开销：</p>
+                <pre>┌─────────────────────────────────────┐
+│           内存池 (Memory Pool)       │
+├─────────────────────────────────────┤
+│  预分配大块内存                       │
+│  按需切割分配                         │
+│  减少系统调用（malloc）               │
+└─────────────────────────────────────┘</pre>
+                <div class="info-box">
+                    <p><strong>💡 内存池优势：</strong>避免频繁的系统调用（brk/mmap），减少内存碎片，提高内存分配效率。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">进程间通信</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>方式</th><th>用途</th><th>特点</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Pipe 管道</td><td>Master 与 Worker 通信</td><td>半双工，父子进程间</td></tr>
+                            <tr><td>MessageQueue</td><td>异步任务排队</td><td>持久化，可跨进程</td></tr>
+                            <tr><td>Semaphore</td><td>进程同步</td><td>计数器，控制资源</td></tr>
+                            <tr><td>共享内存</td><td>高速数据共享</td><td>需配合信号量使用</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Worker 内存管理</h3>
+                <pre>// Worker 进程退出时清理内存
+$server->on('WorkerExit', function ($server) {
+    // 清理缓存、释放连接
+    gc_memcache_caches();
+});
+
+// 配置 max_request 自动重启 Worker
+$server->set([
+    'max_request' => 10000,  // 处理 10000 请求后重启
+    'max_memory' => 256,      // 内存超过 256MB 重启
+]);</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>Worker 进程长期运行，内存可能泄漏。配置 max_request 或 max_memory 可以自动重启 Worker 释放内存。</p>
+                </div>`
+            },
+            {
+                title: "进程管理",
+                content: `<h3 style="margin: 16px 0 8px">Worker 进程配置</h3>
+                <pre>$server->set([
+    'worker_num' => 4,          // Worker 进程数（CPU 核数）
+    'task_worker_num' => 2,     // Task Worker 进程数
+    'max_request' => 10000,     // Worker 处理请求数达到后重启
+    'max_conn' => 10000,        // 最大连接数
+    'reload_async' => true,      // 异步重启，避免丢失请求
+]);</pre>
+                <div class="info-box">
+                    <p><strong>💡 配置建议：</strong>worker_num 建议设置为 CPU 核心数的 1-4 倍；I/O 密集型可以更多；task_worker_num 根据异步任务负载调整。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Task 任务</h3>
+                <p>Task 用于异步耗时任务，不阻塞 Worker：</p>
+                <pre>$server->on('request', function ($request, $response) {
+    // 投递任务到 Task Worker（非阻塞）
+    $server->task('task data', -1, function ($server, $task_id, $data) {
+        echo "Task completed: $data\\n";
+    });
+    $response->end('task posted');
+});
+
+$server->on('task', function ($server, $task_id, $reactor_id, $data) {
+    // 处理耗时任务（邮件、文件、计算等）
+    sleep(1);
+    return 'result';  // 返回结果给 onFinish
+});
+
+$server->on('finish', function ($server, $task_id, $data) {
+    echo "Task finished: $data\\n";
+});</pre>
+                <h3 style="margin: 16px 0 8px">进程信号处理</h3>
+                <pre>// 监听 SIGTERM 信号，优雅退出
+Swoole\\Process::signal(SIGTERM, function () {
+    echo "收到 SIGTERM 信号，优雅退出\\n";
+    Server::getInstance()->shutdown();
+});
+
+// 监听 SIGUSR1 信号，平滑重启
+Swoole\\Process::signal(SIGUSR1, function () {
+    echo "收到 SIGUSR1 信号，平滑重启 Worker\\n";
+    Server::getInstance()->reload();
+});</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>Task 任务是解耦神器：Worker 投递任务后立即返回，Task Worker 异步处理，完成后回调。可以大幅提升并发能力。</p>
+                </div>`
+            },
+            {
+                title: "进程间通信",
+                content: `<h3 style="margin: 16px 0 8px">管道通信</h3>
+                <p>Pipe 用于 Master 与 Worker、Worker 与 Worker 之间通信：</p>
+                <pre>// Worker 向其他 Worker 发消息
+$server->on('request', function ($request, $response) use ($server) {
+    // 获取任意 Worker 的 fd
+    $worker_id = ($server->worker_id + 1) % $server->worker_num;
+    $server->sendMessage('hello', $worker_id);
+});
+
+$server->on('pipeMessage', function ($server, $src_worker_id, $data) {
+    echo "来自 Worker $src_worker_id 的消息: $data\\n";
+});</pre>
+                <h3 style="margin: 16px 0 8px">消息队列</h3>
+                <p>使用 Swoole\\MsgQueue 实现异步任务队列：</p>
+                <pre>// 生产者
+$queue = new Swoole\\MsgQueue(0);  // 0 表示 System V 队列
+$queue->push('task data');
+
+// 消费者（独立进程）
+$queue = new Swoole\\MsgQueue(0);
+while (true) {
+    $data = $queue->pop();
+    // 处理任务
+}</pre>
+                <h3 style="margin: 16px 0 8px">共享内存</h3>
+                <p>使用 Swoole\\Table 实现进程间共享数据：</p>
+                <pre>// 创建共享表（基于共享内存）
+$table = new Swoole\\Table(1024);
+$table->column('name', Swoole\\Table::TYPE_STRING, 64);
+$table->column('value', Swoole\\Table::TYPE_INT);
+$table->create();
+
+// 所有 Worker 共享此表
+$table->set('key1', ['name' => 'test', 'value' => 123]);
+$row = $table->get('key1');</pre>
+                <div class="info-box">
+                    <p><strong>💡 Swoole\\Table：</strong>基于共享内存的高性能 KV 表，所有进程共享，比传统的 shm_* 函数更易用、性能更好。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">信号量</h3>
+                <p>使用 Swoole\\Lock 实现进程同步：</p>
+                <pre>$lock = new Swoole\\Lock(SWOOLE_MUTEX);
+$lock->lock();  // 加锁
+// 临界区操作
+$lock->unlock();  // 解锁</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>进程间通信选择：Pipe（简单消息）、MsgQueue（持久化任务）、Table（共享数据）、Lock（同步互斥）。</p>
+                </div>`
+            },
+            {
+                title: "Swoole Server 底层架构与内存布局",
+                content: `<p>Swoole Server 是一个高性能 HTTP 服务器框架，其底层架构基于 <strong>Master-Manager-Worker</strong> 三层模型，结合 Reactor 模式实现高并发。</p>
+                <div class="info-box">
+                    <p><strong>💡 架构核心：</strong>Master 进程负责处理网络 I/O，多个 Reactor 线程监听端口事件；Manager 进程管理 Worker 进程的生命周期；Worker 进程处理实际业务逻辑。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Server 架构详解</h3>
+                <div class="memory-layout">
+                    <pre><code>Swoole Server 进程架构:
+
+┌─────────────────────────────────────────────────────────────────┐
+│                        Master Process                            │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │                     Main Reactor                             ││
+│  │  • 监听端口（accept）                                        ││
+│  │  • 管理连接                                                  ││
+│  └─────────────────────────────────────────────────────────────┘│
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
+│  │  Reactor 1   │  │  Reactor  2  │  │  Reactor N   │          │
+│  │  (线程)       │  │  (线程)       │  │  (线程)       │          │
+│  │  • 监听 socket│  │  • 监听 socket│  │  • 监听 socket│          │
+│  │  • I/O 事件  │  │  • I/O 事件  │  │  • I/O 事件  │          │
+│  └──────────────┘  └──────────────┘  └──────────────┘          │
+├─────────────────────────────────────────────────────────────────┤
+│                      Manager Process                             │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │  • fork() 和 管理 Worker 进程                                ││
+│  │  • 监控 Worker 状态，重启异常 Worker                          ││
+│  │  • 保持 Worker 进程数稳定                                    ││
+│  └─────────────────────────────────────────────────────────────┘│
+├─────────────────────────────────────────────────────────────────┤
+│  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐│
+│  │  Worker 1  │  │  Worker 2  │  │  Worker 3  │  │  Worker N  ││
+│  │  (php)     │  │  (php)     │  │  (php)     │  │  (php)     ││
+│  │  • 处理请求│  │  • 处理请求│  │  • 处理请求│  │  • 处理请求││
+│  │  • 回调    │  │  • 回调    │  │  • 回调    │  │  • 回调    ││
+│  └────────────┘  └────────────┘  └────────────┘  └────────────┘│
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：Reactor 模型工作流程</div>
+                    <p>Swoole 的 Reactor 模型基于 epoll/kqueue 实现高性能 I/O 多路复用：</p>
+                    <pre><code>Reactor 工作流程:
+
+1. 客户端连接
+   Client → Connect → Main Reactor → 接受连接
+
+2. 连接分配
+   Main Reactor → 根据 round-robin 选择 Reactor → 将 fd 交给该 Reactor
+
+3. I/O 事件处理
+   Reactor 线程循环调用 epoll_wait():
+   - 若 socket 可读 → 读取数据 → 投递给 Worker
+   - 若 socket 可写 → 写入数据 → 回调 onReceive
+
+4. Worker 处理
+   Worker 进程处理业务逻辑 → 生成响应 → 写回 Reactor → 发送给客户端
+
+5. 高性能关键点:
+   - 阻塞 I/O vs 非阻塞 I/O: Reactor 全程非阻塞
+   - 多路复用: 单线程可处理 thousands of connections
+   - 惊群效应: Swoole 通过 SO_REUSEPORT 优化</code></pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">Worker 进程通信</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>通信方式</th><th>特点</th><th>适用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Pipe</td><td>单向管道，消息传递</td><td>简单消息传递</td></tr>
+                            <tr><td>MsgQueue</td><td>消息队列，支持持久化</td><td>异步任务队列</td></tr>
+                            <tr><td>Table</td><td>共享内存，无锁访问</td><td>进程间共享数据</td></tr>
+                            <tr><td>Lock</td><td>互斥锁，同步访问</td><td>保护临界资源</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 配置参数调优</div>
+                    <p>• <strong>reactor_num</strong>：Reactor 线程数，默认 CPU 核数<br>
+                    • <strong>worker_num</strong>：Worker 进程数，建议 CPU 核数 * 2<br>
+                    • <strong>task_worker_num</strong>：Task Worker 数，视异步任务量而定<br>
+                    • <strong>max_request</strong>：Worker 处理请求数后重启，防止内存泄漏</p>
+                </div>`
+            },
+            {
+                title: "Swoole 协程原理与调度机制",
+                content: `<p>Swoole 4.0 引入的<strong>协程（Coroutine）</strong>是其高性能的关键。协程使得异步代码可以用同步的方式编写，性能损耗几乎为零。</p>
+                <div class="info-box">
+                    <p><strong>💡 协程本质：</strong>协程是用户态的"轻量级线程"，由程序自己调度，而非操作系统。协程切换只涉及寄存器的保存和恢复，开销极小。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">协程 vs 线程 vs 进程</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>进程</th><th>线程</th><th>协程</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>调度者</td><td>操作系统</td><td>操作系统</td><td>程序/语言运行时</td></tr>
+                            <tr><td>切换开销</td><td>大（KB级别）</td><td>中等（KB级别）</td><td>极小（字节级）</td></tr>
+                            <tr><td>创建开销</td><td>大</td><td>中等</td><td>极小</td></tr>
+                            <tr><td>内存占用</td><td>独立地址空间</td><td>共享进程内存</td><td>共享线程内存</td></tr>
+                            <tr><td>阻塞影响</td><td>不影响其他进程</td><td>可能影响同进程线程</td><td>让出 CPU，其他协程运行</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：协程调度原理</div>
+                    <p>Swoole 协程基于 ucontext.h 或 assembly 实现，当遇到 I/O 等待时主动让出 CPU：</p>
+                    <div class="memory-layout">
+                        <pre><code>协程上下文切换过程:
+
+┌──────────────────────────────────────────────────────────────────┐
+│                    协程 A 执行中                                  │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │ 寄存器状态: RIP=0x401234, RSP=0x7fff1234, ...              │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              │                                  │
+│                              │ 调用 wait/read 等阻塞操作         │
+│                              ▼                                  │
+├──────────────────────────────────────────────────────────────────┤
+│                  触发协程切换（I/O 等待）                         │
+├──────────────────────────────────────────────────────────────────┤
+│  1. 保存当前协程上下文 (寄存器、栈、指令指针)                      │
+│     save_state(A):                                              │
+│       sp → A_stack[2048]                                        │
+│       ip → A_saved_ip                                           │
+│                                                                  │
+│  2. 从 I/O 管理器获取可用的协程 B                                │
+│                                                                  │
+│  3. 恢复协程 B 上下文                                            │
+│     restore_state(B):                                          │
+│       sp ← B_saved_sp                                           │
+│       ip ← B_saved_ip                                           │
+│                                                                  │
+│  4. 继续执行协程 B                                               │
+└──────────────────────────────────────────────────────────────────┘
+                              │
+                              │ I/O 就绪，Scheduler 唤醒协程 A
+                              ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                    协程 A 恢复执行                                │
+│  • 恢复寄存器状态                                                │
+│  • 从 wait 调用返回继续执行                                      │
+│  • 对调用方透明，如同没有阻塞过                                   │
+└──────────────────────────────────────────────────────────────────┘</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">Swoole 协程常用组件</h3>
+                <pre><code>// 协程 HTTP 客户端
+go(function () {
+    $cli = new Swoole\Coroutine\Http\Client('localhost', 80);
+    yield $cli->get('/api/user');
+    echo $cli->body;
+});
+
+// 协程 MySQL
+go(function () {
+    $mysql = new Swoole\Coroutine\MySQL();
+    $mysql->connect(['host' => 'localhost', 'user' => 'root']);
+    $result = $mysql->query('SELECT * FROM users');
+});
+
+// 协程 Redis
+go(function () {
+    $redis = new Swoole\Coroutine\Redis();
+    $redis->connect('localhost', 6379);
+    $value = $redis->get('key');
+});
+
+// 并发等待多个协程
+$result = Co\wait(function () {
+    go(function () { /* task 1 */ });
+    go(function () { /* task 2 */ });
+});</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 协程使用注意事项</div>
+                    <p>1. <strong>不能在线程中使用协程</strong>：协程必须在 Coroutine 上下文中运行<br>
+                    2. <strong>注意栈大小</strong>：默认栈大小 2KB，大递归可能溢出<br>
+                    3. <strong>协程是并发的</strong>：共享资源需要用 Channel 或 Mutex 保护<br>
+                    4. <strong>不要在协程中执行阻塞操作</strong>：使用协程版本的客户端</p>
+                </div>`
+            },
+            {
+                title: "常见面试题",
+                content: `<h3 style="margin: 16px 0 8px">Q：Swoole 为什么性能高？</h3>
+                <ul>
+                    <li>基于 Reactor 模型，异步非阻塞 I/O</li>
+                    <li>Worker 常驻内存，避免重复创建开销</li>
+                    <li>协程切换开销极小（用户态）</li>
+                    <li>内存池减少系统调用</li>
+                    <li>M:N 模型，少量线程支撑大量协程</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Q：进程和线程的区别？</h3>
+                <p>进程是资源分配的基本单位，有独立地址空间；线程是 CPU 调度的基本单位，共享进程资源。线程开销小于进程。</p>
+                <h3 style="margin: 16px 0 8px">Q：协程和线程的区别？</h3>
+                <p>线程由 OS 调度，协程由程序自己调度。协程切换在用户态完成，开销远小于线程切换（100 倍以上）。</p>
+                <h3 style="margin: 16px 0 8px">Q：Reactor 模型是什么？</h3>
+                <p>Reactor 负责监听 I/O 事件，当事件就绪时调用回调处理。Swoole 的 Master 进程包含多个 Reactor 线程，每个 Reactor 处理一部分连接。</p>
+                <h3 style="margin: 16px 0 8px">Q：如何保证 Swoole 服务高可用？</h3>
+                <ul>
+                    <li>配置 Worker 自动重启（max_request、max_memory）</li>
+                    <li>使用 Manager 管理 Worker</li>
+                    <li>监控进程状态，使用 kill -10 发送心跳</li>
+                    <li>配置 panic 自动重启</li>
+                    <li>使用 Supervisor 管理主进程</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试小贴士</div>
+                    <ul>
+                        <li>熟练掌握 Server 的三种类型（HTTP/WebSocket/TCP）</li>
+                        <li>理解进程/线程/协程模型的区别</li>
+                        <li>掌握协程的创建和调度原理</li>
+                        <li>了解异步 I/O 的实现方式</li>
+                        <li>理解 Task 任务的异步处理流程</li>
+                        <li>掌握进程间通信的方式和选择</li>
+                    </ul>
+                </div>`
+            }
+        ];
+
+        let currentChapterIndex = 0;
+
+        function updateChapter() {
+            const chapter = chapters[currentChapterIndex];
+            document.getElementById('currentChapter').textContent = currentChapterIndex + 1;
+            document.getElementById('totalChapters').textContent = chapters.length;
+            document.getElementById('chapterNumber').textContent = currentChapterIndex + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('progressBar').style.width = ((currentChapterIndex + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = currentChapterIndex === 0;
+            document.getElementById('nextChapter').disabled = currentChapterIndex === chapters.length - 1;
+            document.getElementById('footerPrev').disabled = currentChapterIndex === 0;
+            document.getElementById('footerNext').disabled = currentChapterIndex === chapters.length - 1;
+
+            updateChapterIndexList();
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+        }
+
+        function updateChapterIndexList() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, idx) => `
+                <div class="chapter-index-item ${idx === currentChapterIndex ? 'active' : ''}" onclick="jumpToChapter(${idx})">
+                    <span class="idx">${idx + 1}</span>
+                    ${ch.title}
+                </div>
+            `).join('');
+        }
+
+        function jumpToChapter(idx) {
+            currentChapterIndex = idx;
+            updateChapter();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toggleChapterIndex();
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapterIndex + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapterIndex = newIndex;
+                updateChapter();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') navigateChapter(-1);
+            if (e.key === 'ArrowRight') navigateChapter(1);
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        updateChapter();
+    </script>
+</body>
+</html>

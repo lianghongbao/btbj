@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度解析 Kubernetes - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 32px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .k8s-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #326CE5 0%, #2758B8 50%, #1E4080 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(50, 108, 229, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #326CE5;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #326CE5, #2758B8);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            font-size: 0.7rem;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            font-weight: 600;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-btn:disabled:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: #D0F0E4;
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="k8s-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">K8S</div>
+                    <div class="medal-number">12</div>
+                    <div class="medal-text">容器编排</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                Kubernetes
+            </div>
+            <h1 class="module-title">深度解析 Kubernetes</h1>
+            <p class="module-subtitle">容器编排 · Pod · Service · Deployment · 集群管理 · 存储 · 网络</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">45</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">14</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">8</div>
+                    <div class="stat-label">核心组件</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">14</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">Kubernetes 基础概念</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · Kubernetes 系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "Kubernetes 基础概念",
+                content: `<p><strong>Kubernetes</strong>（简称 K8s）是一个开源的容器编排平台，用于自动化容器化应用的部署、扩缩容和管理。它源于 Google 内部的 Borg 系统，现在由云原生计算基金会（CNCF）维护。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>如果把容器比作集装箱，Kubernetes 就像是一个超级港口管理系统。它能自动调度成千上万个集装箱（容器），决定哪个放在哪里、什么时候搬走、怎么备份。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">为什么需要 Kubernetes？</h3>
+                <ul>
+                    <li><strong>容器编排</strong>：管理数百个容器的部署、扩缩容、网络通信</li>
+                    <li><strong>自愈能力</strong>：自动重启失败的容器，自动替换不可用的节点</li>
+                    <li><strong>弹性伸缩</strong>：根据负载自动扩缩容应用</li>
+                    <li><strong>声明式配置</strong>：用配置文件定义期望状态，Kubernetes 自动达成</li>
+                    <li><strong>服务发现与负载均衡</strong>：不需要额外配置，K8s 自动管理</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Kubernetes 架构图</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                      Kubernetes Cluster                        │
+│  ┌──────────────────────┐    ┌──────────────────────────────┐│
+│  │    Master Node        │    │       Worker Node 1          ││
+│  │  ┌─────────────────┐  │    │  ┌─────┐ ┌─────┐ ┌─────┐  ││
+│  │  │    kube-apiserver│  │    │  │ Pod │ │ Pod │ │ Pod │  ││
+│  │  └─────────────────┘  │    │  └─────┘ └─────┘ └─────┘  ││
+│  │  ┌─────────────────┐  │    │       kubelet              ││
+│  │  │  etcd (存储)    │  │    │       kube-proxy           ││
+│  │  └─────────────────┘  │    └──────────────────────────────┘│
+│  │  ┌─────────────────┐  │    ┌──────────────────────────────┐│
+│  │  │kube-scheduler │  │    │       Worker Node 2          ││
+│  │  └─────────────────┘  │    │  ┌─────┐ ┌─────┐ ┌─────┐  ││
+│  │  ┌─────────────────┐  │    │  │ Pod │ │ Pod │ │ Pod │  ││
+│  │  │kube-controller │  │    │  └─────┘ └─────┘ └─────┘  ││
+│  │  └─────────────────┘  │    └──────────────────────────────┘│
+│  └──────────────────────┘                                    │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">核心组件说明</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>组件</th><th>功能</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>kube-apiserver</td><td>集群 API 网关，所有请求的入口</td></tr>
+                            <tr><td>etcd</td><td>分布式键值存储，保存集群所有数据</td></tr>
+                            <tr><td>kube-scheduler</td><td>调度 Pod 到合适的节点</td></tr>
+                            <tr><td>kube-controller-manager</td><td>运行各种控制器，维护集群状态</td></tr>
+                            <tr><td>kubelet</td><td>节点上的 agent，负责管理容器</td></tr>
+                            <tr><td>kube-proxy</td><td>维护网络规则，转发流量</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 Kubernetes vs Docker Swarm</div>
+                    <p>Docker Swarm 是 Docker 原生的编排工具，更轻量但功能有限。Kubernetes 功能更强大、生态更完善，是企业级首选。</p>
+                </div>`
+            },
+            {
+                title: "Pod - 最小调度单元",
+                content: `<p><strong>Pod</strong>是 Kubernetes 的最小调度单元，一个 Pod 可以包含一个或多个容器。这些容器共享网络、存储和命名空间。</p>
+                <div class="info-box">
+                    <p><strong>💡 关键理解：</strong>Pod 就像一个"逻辑主机"，同一个 Pod 内的容器共享 IP 和端口空间，可以通过 localhost 互相通信。就像住在同一个房间的室友，共享房间的设施。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Pod 的特点</h3>
+                <ul>
+                    <li><strong>最小部署单元</strong>：不能单独存在，必须由 Kubernetes 创建和管理</li>
+                    <li><strong>共享命名空间</strong>：同一 Pod 内容器共享网络、UTS（主机名）、IPC</li>
+                    <li><strong>共享存储卷</strong>：通过 Volume 共享数据</li>
+                    <li><strong>短暂性</strong>：Pod 被视为可销毁的，Kubernetes 会自动重建</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Pod 结构示意</h3>
+                <pre><code>┌─────────────────────────────────────┐
+│              Pod                       │
+│  ┌───────────┐    ┌───────────┐      │
+│  │ Container │    │ Container │      │
+│  │    A      │    │    B      │      │
+│  │  (主容器)  │    │ (Sidecar) │      │
+│  └───────────┘    └───────────┘      │
+│         │                │            │
+│         └───────┬────────┘            │
+│               网络、存储共享            │
+│                                     │
+│  IP: 10.244.1.15                    │
+│  Hostname: my-pod                   │
+└─────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">Pod 示例配置</h3>
+                <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app-pod
+  labels:
+    app: my-app
+    environment: production
+spec:
+  containers:
+  - name: main-container
+    image: nginx:1.21
+    ports:
+    - containerPort: 80
+    resources:
+      limits:
+        memory: "128Mi"
+        cpu: "500m"
+      requests:
+        memory: "64Mi"
+        cpu: "250m"
+  - name: sidecar
+    image: busybox:1.34
+    command: ['sh', '-c', 'tail -f /var/log/access.log']
+    volumeMounts:
+    - name: shared-log
+      mountPath: /var/log</code></pre>
+                <h3 style="margin: 16px 0 8px">单容器 vs 多容器 Pod</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>使用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>单容器 Pod</td><td>大多数应用，一个容器足够</td></tr>
+                            <tr><td>多容器 Pod</td><td>需要日志收集、代理、监控等 sidecar 场景</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <p>1. 一个 Pod 只放一个应用容器（特殊情况才放多个）<br>2. 不要手动创建 Pod，使用 Deployment 等控制器<br>3. 为 Pod 设置资源限制，避免资源抢占</p>
+                </div>`
+            },
+            {
+                title: "Deployment - 应用编排",
+                content: `<p><strong>Deployment</strong>是 Kubernetes 最常用的 workload 资源，用于声明式地管理 Pod 副本数、滚动更新、回滚等操作。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗理解：</strong>Deployment 就像餐厅的"服务员领班"，负责管理"Pod 服务员"。它会确保始终有足够数量的 Pod 在跑，如果有人请假（Pod 挂了），会立即安排新人顶替。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Deployment 核心功能</h3>
+                <ul>
+                    <li><strong>Pod 管理</strong>：确保指定数量的 Pod 副本运行</li>
+                    <li><strong>滚动更新</strong>：平滑升级应用版本，不中断服务</li>
+                    <li><strong>回滚</strong>：版本出问题可以快速回退</li>
+                    <li><strong>扩缩容</strong>：一键调整 Pod 数量</li>
+                    <li><strong>暂停/恢复</strong>：支持暂停后批量修改配置</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Deployment 示例</h3>
+                <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.21
+        ports:
+        - containerPort: 80
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "500m"</code></pre>
+                <h3 style="margin: 16px 0 8px">滚动更新原理</h3>
+                <pre><code>更新前：Pod v1 [●] [●] [●]
+         3个副本全部是 v1 版本
+
+更新中：Pod v1 [●] [●]  Pod v2 [●]
+         逐个替换，先起新版本，再停老版本
+
+更新后：Pod v2 [●] [●] [●]
+         3个副本全部是 v2 版本
+
+策略参数：
+- maxSurge: 最多超出多少个（如 1）
+- maxUnavailable: 最多不可用多少个（如 0）</code></pre>
+                <h3 style="margin: 16px 0 8px">常用命令</h3>
+                <pre><code># 创建 Deployment
+kubectl apply -f deployment.yaml
+
+# 查看部署状态
+kubectl get deployments
+kubectl rollout status deployment/nginx-deployment
+
+# 扩缩容
+kubectl scale deployment nginx-deployment --replicas=5
+
+# 滚动更新
+kubectl set image deployment/nginx-deployment nginx=nginx:1.22
+
+# 回滚到上一版本
+kubectl rollout undo deployment/nginx-deployment
+
+# 回滚到指定版本
+kubectl rollout undo deployment/nginx-deployment --to-revision=2</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>Deployment、ReplicaSet、Pod 的关系是面试高频题：Deployment 管理 ReplicaSet，ReplicaSet 管理 Pod。</p>
+                </div>`
+            },
+            {
+                title: "Service - 服务发现与负载均衡",
+                content: `<p><strong>Service</strong>是 Kubernetes 抽象出来的一组 Pod 的逻辑集合，提供了稳定的访问入口和负载均衡。</p>
+                <div class="info-box">
+                    <p><strong>💡 问题引出：</strong>Pod 的 IP 是会变的（重启、扩缩容），而且多个 Pod 需要负载均衡。Service 就是为了解决这个问题——它提供一个稳定的"虚拟 IP"，始终能访问到背后的 Pod。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Service 类型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>说明</th><th>使用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>ClusterIP</td><td>仅集群内部访问</td><td>内部微服务通信（默认）</td></tr>
+                            <tr><td>NodePort</td><td>通过节点端口访问</td><td>开发测试、小规模生产</td></tr>
+                            <tr><td>LoadBalancer</td><td>云厂商负载均衡器</td><td>生产环境对外服务</td></tr>
+                            <tr><td>ExternalName</td><td>返回外部域名</td><td>访问外部服务</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Service 工作原理</h3>
+                <pre><code>┌─────────────────────────────────────────────────┐
+│                   Service                        │
+│              虚拟 IP: 10.96.45.123               │
+│                   端口: 80                       │
+│                                                │
+│    ┌────────────────────────────────────────┐   │
+│    │         kube-proxy                     │   │
+│    │    (在每个 Node 上运行)                │   │
+│    │    维护 iptables/ipvs 规则             │   │
+│    └────────────────────────────────────────┘   │
+│                                                │
+│         │              │              │        │
+│         ▼              ▼              ▼        │
+│    ┌────────┐    ┌────────┐    ┌────────┐    │
+│    │ Pod A  │    │ Pod B  │    │ Pod C  │    │
+│    │ 10.0.1 │    │ 10.0.2 │    │ 10.0.3 │    │
+│    └────────┘    └────────┘    └────────┘    │
+└─────────────────────────────────────────────────┘
+        │
+        └──▶ 负载均衡分发请求</code></pre>
+                <h3 style="margin: 16px 0 8px">Service 示例</h3>
+                <pre><code>apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx
+  ports:
+  - protocol: TCP
+    port: 80        # Service 端口
+    targetPort: 80  # Pod 端口
+---
+# NodePort 类型示例
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-nodeport
+spec:
+  type: NodePort
+  selector:
+    app: nginx
+  ports:
+  - port: 80
+    targetPort: 80
+    nodePort: 30080  # 节点端口范围 30000-32767</code></pre>
+                <h3 style="margin: 16px 0 8px">Headless Service</h3>
+                <p>有时候不需要负载均衡，只需要服务发现。可以设置 clusterIP: None，DNS 会直接解析到 Pod IP。</p>
+                <pre><code>apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-headless
+spec:
+  clusterIP: None  # 关键配置
+  selector:
+    app: nginx
+  ports:
+  - port: 80</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 Endpoint 与 EndpointSlice</div>
+                    <p>Service 通过 Label Selector 关联 Pod，关联关系存储在 Endpoint 资源中。Kubernetes 1.21+ 推荐使用 EndpointSlice，提供更好的可扩展性。</p>
+                </div>`
+            },
+            {
+                title: "Ingress - HTTP 路由",
+                content: `<p><strong>Ingress</strong>是 Kubernetes 对外暴露 HTTP/HTTPS 服务的对象，通过规则配置实现基于域名和路径的路由。</p>
+                <div class="info-box">
+                    <p><strong>💡 形象比喻：</strong>Ingress 就像购物中心的"导航台"。进入购物中心前，先到导航台告诉你要去的店铺（域名/路径），导航台把你引导到对应店铺（Service → Pod）。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Ingress vs Service</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>Service</th><th>Ingress</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>层级</td><td>四层（TCP/UDP）</td><td>七层（HTTP/HTTPS）</td></tr>
+                            <tr><td>功能</td><td>负载均衡</td><td>路由 + 负载均衡 + SSL 终结</td></tr>
+                            <tr><td>基于</td><td>IP 和端口</td><td>域名和路径</td></tr>
+                            <tr><td>需要</td><td>ClusterIP/NodePort</td><td>Ingress Controller</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Ingress 工作流程</h3>
+                <pre><code>用户请求：api.example.com/products
+        │
+        ▼
+┌─────────────────┐
+│ Ingress Nginx   │
+│ (Ingress        │
+│  Controller)    │
+└────────┬────────┘
+         │
+    根据规则匹配
+         │
+    ┌────┴────┐
+    ▼         ▼
+┌───────┐ ┌───────┐
+│products│ │ users │
+│service │ │service│
+└───┬───┘ └───┬───┘
+    │         │
+    ▼         ▼
+┌───────┐ ┌───────┐
+│Pod A  │ │Pod X  │
+└───────┘ └───────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">Ingress 示例</h3>
+                <pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cafe-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: cafe.example.com
+    http:
+      paths:
+      - path: /tea
+        pathType: Prefix
+        backend:
+          service:
+            name: tea-service
+            port:
+              number: 80
+      - path: /coffee
+        pathType: Prefix
+        backend:
+          service:
+            name: coffee-service
+            port:
+              number: 80
+  # TLS 配置
+  tls:
+  - hosts:
+    - cafe.example.com
+    secretName: cafe-tls</code></pre>
+                <h3 style="margin: 16px 0 8px">常见 Ingress Controller</h3>
+                <ul>
+                    <li><strong>Nginx Ingress Controller</strong>：最流行，功能丰富</li>
+                    <li><strong>Traefik</strong>：轻量级，支持自动 Let's Encrypt</li>
+                    <li><strong>Contour</strong>：基于 Envoy，功能强大</li>
+                    <li><strong>云厂商 ALB/CLB</strong>：阿里云 ACK、AWS ALB 等</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 IngressClass</div>
+                    <p>Kubernetes 1.18+ 推荐使用 ingressClassName 而不是 annotation 来指定 Ingress Controller。</p>
+                </div>`
+            },
+            {
+                title: "ConfigMap 与 Secret - 配置管理",
+                content: `<p><strong>ConfigMap</strong>和<strong>Secret</strong>是 Kubernetes 中用于存储配置数据的资源，区别在于 Secret 用于存储敏感数据。</p>
+                <div class="info-box">
+                    <p><strong>💡 为什么需要？</strong>把配置和容器镜像分离，配置可以通过 K8s 统一管理、版本化、滚动更新，而不用重新构建镜像。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">ConfigMap 示例</h3>
+                <pre><code># 方式1：从文件创建
+kubectl create configmap app-config --from-file=config.yaml
+
+# 方式2：从环境变量文件
+kubectl create configmap app-config --from-env-file=env.properties
+
+# 方式3：直接指定
+kubectl create configmap app-config \
+  --from-literal=DB_HOST=localhost \
+  --from-literal=DB_PORT=3306</code></pre>
+                <h3 style="margin: 16px 0 8px">YAML 定义</h3>
+                <pre><code>apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  DATABASE_HOST: "localhost"
+  DATABASE_PORT: "3306"
+  LOG_LEVEL: "info"
+  # 多行配置
+  config.yaml: |
+    server:
+      port: 8080
+    features:
+      enableCache: true</code></pre>
+                <h3 style="margin: 16px 0 8px">Secret 类型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>用途</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Opaque</td><td>通用类型，存储任意数据（base64 编码）</td></tr>
+                            <tr><td>kubernetes.io/tls</td><td>存储 TLS 证书和私钥</td></tr>
+                            <tr><td>kubernetes.io/dockerconfigjson</td><td>存储 Docker registry 认证信息</td></tr>
+                            <tr><td>kubernetes.io/ssh-auth</td><td>存储 SSH 密钥</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Pod 中使用 ConfigMap/Secret</h3>
+                <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: app-pod
+spec:
+  containers:
+  - name: app
+    image: myapp:latest
+    env:
+    # 环境变量方式（直接值）
+    - name: LOG_LEVEL
+      valueFrom:
+        configMapKeyRef:
+          name: app-config
+          key: LOG_LEVEL
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: app-secrets
+          key: password
+    envFrom:
+    # 从 ConfigMap 导入所有环境变量
+    - configMapRef:
+        name: app-config
+    volumeMounts:
+    - name: config
+      mountPath: /etc/config
+      readOnly: true
+  volumes:
+  - name: config
+    configMap:
+      name: app-config</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 安全建议</div>
+                    <p>1. Secret 数据只是 base64 编码，生产环境建议配合加密组件（KMS、Vault）<br>2. 尽量使用 volume 挂载而非环境变量（环境变量可能泄露到日志）<br>3. 开启 RBAC 限制谁可以读取 Secret</p>
+                </div>`
+            },
+            {
+                title: "Volume 与存储管理",
+                content: `<p><strong>Volume</strong>是 Kubernetes 提供的存储抽象，支持多种存储类型，满足不同的数据持久化需求。</p>
+                <div class="info-box">
+                    <p><strong>💡 问题背景：</strong>容器内的文件系统是临时的，容器删除数据就没了。Volume 提供了持久化存储，而且可以跨容器共享。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Volume 类型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>生命周期</th><th>使用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>emptyDir</td><td>与 Pod 相同</td><td>临时存储、共享数据</td></tr>
+                            <tr><td>hostPath</td><td>与 Node 相同</td><td>节点级别的数据访问</td></tr>
+                            <tr><td>PersistentVolumeClaim</td><td>独立于 Pod</td><td>持久化数据</td></tr>
+                            <tr><td>ConfigMap/Secret</td><td>独立于 Pod</td><td>配置和凭证</td></tr>
+                            <tr><td>CSI</td><td>可配置</td><td>云厂商存储、NFS 等</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">emptyDir 示例</h3>
+                <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: app-with-storage
+spec:
+  containers:
+  - name: app
+    image: nginx
+    volumeMounts:
+    - name: cache
+      mountPath: /var/cache
+  volumes:
+  - name: cache
+    emptyDir:
+      sizeLimit: 100Mi  # 限制大小</code></pre>
+                <h3 style="margin: 16px 0 8px">PersistentVolume (PV) 和 PVC</h3>
+                <pre><code># PV 定义（集群管理员创建）
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-fast
+spec:
+  capacity:
+    storage: 100Gi
+  accessModes:
+    - ReadWriteOnce      # 单节点读写
+    - ReadOnlyMany      # 多节点只读
+    - ReadWriteMany      # 多节点读写
+  persistentVolumeReclaimPolicy: Retain  # Retain/Delete/Recycle
+  storageClassName: fast
+  nfs:
+    server: 192.168.1.100
+    path: /data/nfs
+
+---
+
+# PVC 定义（开发者创建）
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: fast
+
+---
+
+# Pod 使用 PVC
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+  - name: app
+    image: nginx
+    volumeMounts:
+    - name: data
+      mountPath: /var/data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: app-pvc</code></pre>
+                <h3 style="margin: 16px 0 8px">StorageClass 动态供给</h3>
+                <p>StorageClass 允许按需动态创建 PV，不需要管理员手动创建。</p>
+                <pre><code>apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: fast
+provisioner: kubernetes.io/gce-pd  # 或 aws-ebs、azure-disk 等
+parameters:
+  type: pd-ssd
+  replication-type: regional-pd
+reclaimPolicy: Retain</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 访问模式说明</div>
+                    <p>ReadWriteOnce：单个节点挂载读写<br>ReadOnlyMany：多个节点只读<br>ReadWriteMany：多个节点读写（需要支持 NFS 等）</p>
+                </div>`
+            },
+            {
+                title: "StatefulSet - 有状态应用",
+                content: `<p><strong>StatefulSet</strong>是 Kubernetes 用于管理有状态应用的 workload，和 Deployment 的主要区别是它能保持 Pod 的稳定身份和网络标识。</p>
+                <div class="info-box">
+                    <p><strong>💡 什么是有状态？</strong>有状态应用需要稳定的标识、独立的存储、部署和扩缩容顺序敏感。比如数据库、消息队列、分布式存储等。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Deployment vs StatefulSet</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特征</th><th>Deployment</th><th>StatefulSet</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Pod 标识</td><td>随机后缀（web-5d8f9）</td><td>固定序号（mysql-0, mysql-1）</td></tr>
+                            <tr><td>存储</td><td>共享或随机</td><td>每个 Pod 独立 PV</td></tr>
+                            <tr><td>部署顺序</td><td>并行启动</td><td>顺序启动（0→N）</td></tr>
+                            <tr><td>扩缩容顺序</td><td>并行</td><td>反向顺序（N→0）</td></tr>
+                            <tr><td>删除顺序</td><td>并行</td><td>反向顺序（N→0）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">StatefulSet 示例 - MySQL 主从</h3>
+                <pre><code>apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql-hs  # 必须是已存在的 Headless Service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secrets
+              key: password
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+  volumeClaimTemplates:  # 自动创建 PVC
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 10Gi</code></pre>
+                <h3 style="margin: 16px 0 8px">StatefulSet 特性详解</h3>
+                <pre><code>稳定的网络标识：
+  mysql-0.mysql-hs.default.svc.cluster.local
+  mysql-1.mysql-hs.default.svc.cluster.local
+  mysql-2.mysql-hs.default.svc.cluster.local
+
+稳定的存储：
+  每个 Pod 有独立的 PVC
+  mysql-0 → data-mysql-0 (10Gi PV)
+  mysql-1 → data-mysql-1 (10Gi PV)
+  mysql-2 → data-mysql-2 (10Gi PV)
+
+有序的部署和扩缩容：
+  部署：mysql-0 → mysql-1 → mysql-2
+  扩缩容：先缩后建，逐个进行
+  删除：mysql-2 → mysql-1 → mysql-0</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 注意事项</div>
+                    <p>1. StatefulSet 的删除不会自动删除 PVC，需要手动清理<br>2. 如果一个 Pod 所在节点宕机，不会自动在其他节点重建（保护数据）<br>3. 日常推荐用 Deployment，除非确实需要有序部署和数据持久化</p>
+                </div>`
+            },
+            {
+                title: "DaemonSet 与 Job/CronJob",
+                content: `<p><strong>DaemonSet</strong>确保在每个（或指定标签的）节点上运行一个 Pod 副本。<strong>Job</strong>和<strong>CronJob</strong>用于运行一次性任务和定时任务。</p>
+                <div class="info-box">
+                    <p><strong>💡 场景区分：</strong>Deployment 用于长期运行的服务，DaemonSet 用于节点级别的守护进程，Job 用于一次性任务，CronJob 用于定时任务。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">DaemonSet 典型应用</h3>
+                <ul>
+                    <li><strong>日志收集</strong>：Fluent Bit、Logstash 每个节点运行一个</li>
+                    <li><strong>监控代理</strong>：Prometheus Node Exporter</li>
+                    <li><strong>网络插件</strong>：Calico、Flannel 的 agent</li>
+                    <li><strong>存储插件</strong>：Ceph、GlusterFS 的 client</li>
+                </ul>
+                <pre><code>apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluentd
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: fluentd
+  template:
+    metadata:
+      labels:
+        name: fluentd
+    spec:
+      tolerations:  # 即使有污点也要运行
+      - key: node-role.kubernetes.io/master
+        effect: NoSchedule
+      containers:
+      - name: fluentd
+        image: fluent/fluentd:v1.16
+        resources:
+          limits:
+            memory: 200Mi
+          requests:
+            cpu: 100m
+            memory: 200Mi</code></pre>
+                <h3 style="margin: 16px 0 8px">Job 示例</h3>
+                <pre><code>apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-import
+spec:
+  backoffLimit: 4  # 失败重试次数
+  parallelism: 2   # 并行 Pod 数
+  completions: 8   # 完成的 Pod 总数
+  template:
+    spec:
+      containers:
+      - name: importer
+        image: data-importer:latest
+        command: ["python", "import.py"]
+      restartPolicy: OnFailure</code></pre>
+                <h3 style="margin: 16px 0 8px">CronJob 示例</h3>
+                <pre><code>apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "0 2 * * *"      # 每天凌晨 2 点
+  concurrencyPolicy: Forbid    # 禁止并发运行
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: backup
+            image: backup-tool:latest
+            command: ["/bin/sh", "-c", "backup.sh"]
+            env:
+            - name: DB_HOST
+              value: mysql.default
+          restartPolicy: OnFailure</code></pre>
+                <h3 style="margin: 16px 0 8px">Job 并行度控制</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>配置</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>completions</td><td>需要成功完成的 Pod 总数</td></tr>
+                            <tr><td>parallelism</td><td>同时运行的 Pod 最大数</td></tr>
+                            <tr><td>backoffLimit</td><td>失败重试次数</td></tr>
+                            <tr><td>activeDeadlineSeconds</td><td>任务最长运行时间</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 CronJob 字段说明</div>
+                    <p>schedule: "分 时 日 月 周"<br>concurrencyPolicy: Allow（允许并发）/ Forbid（跳过）/ Replace（替换）</p>
+                </div>`
+            },
+            {
+                title: "调度机制",
+                content: `<p>Kubernetes 的<strong>调度器（kube-scheduler）</strong>负责为新创建的 Pod 选择最合适的节点。</p>
+                <div class="info-box">
+                    <p><strong>💡 调度流程：</strong>新 Pod 创建 → 调度器评估所有节点 → 筛选合格节点 → 打分排序 → 选择最高分节点 → 绑定 Pod 到节点。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">调度流程</h3>
+                <pre><code>1. 过滤（Filtering）
+   ┌─────────────────────────────────────────┐
+   │  评估所有节点，过滤掉不满足条件的：        │
+   │  - 资源不足（CPU/内存）                   │
+   │  - 污点不容忍                           │
+   │  - 端口冲突                             │
+   │  - 存储卷不可用                          │
+   └─────────────────────────────────────────┘
+                    │
+                    ▼
+2. 打分（Scoring）
+   ┌─────────────────────────────────────────┐
+   │  对剩余节点打分：                         │
+   │  - 资源利用率（平衡负载）                  │
+   │  - 亲和性/反亲和性                       │
+   │  - 数据局部性（尽量用本地缓存）             │
+   │  - 拓扑域分布（高可用）                    │
+   └─────────────────────────────────────────┘
+                    │
+                    ▼
+3. 绑定（Binding）
+   将 Pod 绑定到得分最高的节点</code></pre>
+                <h3 style="margin: 16px 0 8px">节点亲和性</h3>
+                <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: with-affinity
+spec:
+  affinity:
+    nodeAffinity:
+      # 硬性要求（必须满足）
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: disktype
+            operator: In
+            values:
+            - ssd
+      # 软性偏好（尽量满足）
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions:
+          - key: zone
+            operator: In
+            values:
+            - zone-a
+  containers:
+  - name: app
+    image: app:latest</code></pre>
+                <h3 style="margin: 16px 0 8px">Pod 亲和性与反亲和性</h3>
+                <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: web-server
+spec:
+  affinity:
+    # 反亲和性：不要和已有 web-server 部署在同一节点
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+            - key: app
+              operator: In
+              values:
+              - web-server
+          topologyKey: kubernetes.io/hostname
+  containers:
+  - name: web
+    image: nginx</code></pre>
+                <h3 style="margin: 16px 0 8px">污点（Taints）与容忍（Tolerations）</h3>
+                <pre><code># 为节点添加污点
+kubectl taint nodes node1 key=value:NoSchedule
+
+# 污点效果：
+# - NoSchedule：不调度（除非容忍）
+# - PreferNoSchedule：尽量不调度
+# - NoExecute：不调度 + 驱逐已有 Pod
+
+# Pod 添加容忍
+apiVersion: v1
+kind: Pod
+spec:
+  tolerations:
+  - key: "key"
+    operator: "Equal"
+    value: "value"
+    effect: "NoSchedule"
+  - key: "node-role.kubernetes.io/master"
+    operator: "Exists"
+    effect: "NoSchedule"</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 调度器高级配置</div>
+                    <p>1. 多个调度器：可以使用自定义调度器替代默认调度器<br>2. 调度器插件：K8s 1.22+ 支持配置式调度插件<br>3. 优先级和抢占：高优先级 Pod 可以抢占低优先级 Pod</p>
+                </div>`
+            },
+            {
+                title: "集群安全 - RBAC",
+                content: `<p><strong>RBAC（基于角色的访问控制）</strong>是 Kubernetes 最主要的授权机制，通过角色（Role/ClusterRole）和角色绑定（RoleBinding/ClusterRoleBinding）控制用户对资源的访问权限。</p>
+                <div class="info-box">
+                    <p><strong>💡 核心概念：</strong>谁（Subject）对什么（Resource）有什么操作（Verb）的权限。就像公司门禁：员工（Subject）可以（Verb）进入（Resource）哪些房间。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">RBAC 核心概念</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>概念</th><th>作用范围</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Role</td><td>命名空间</td><td>定义某命名空间内的权限</td></tr>
+                            <tr><td>ClusterRole</td><td>集群级别</td><td>定义集群范围或所有命名空间的权限</td></tr>
+                            <tr><td>RoleBinding</td><td>命名空间</td><td>绑定 Role 到用户（命名空间内）</td></tr>
+                            <tr><td>ClusterRoleBinding</td><td>集群级别</td><td>绑定 ClusterRole 到用户（集群范围）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Role 示例</h3>
+                <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: default
+  name: pod-reader
+rules:
+- apiGroups: [""]        # "" 表示核心 API 组
+  resources: ["pods"]    # 资源类型
+  verbs: ["get", "list", "watch"]  # 操作
+---
+# ClusterRole 示例（可复用）
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: secret-reader
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+  # 限制到特定命名空间
+  resourceNames: ["app-secrets"]</code></pre>
+                <h3 style="margin: 16px 0 8px">RoleBinding 示例</h3>
+                <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: read-pods
+  namespace: default
+subjects:           # 谁
+- kind: User
+  name: john
+  apiGroup: rbac.authorization.k8s.io
+- kind: ServiceAccount
+  name: my-app
+  namespace: production
+roleRef:            # 什么权限
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io</code></pre>
+                <h3 style="margin: 16px 0 8px">常见内置 ClusterRole</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>ClusterRole</th><th>权限</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>cluster-admin</td><td>超级管理员，拥有所有权限</td></tr>
+                            <tr><td>admin</td><td>命名空间管理员（除敏感资源）</td></tr>
+                            <tr><td>edit</td><td>命名空间编辑（不能修改 RBAC）</td></tr>
+                            <tr><td>view</td><td>命名空间只读（不能看 Secret）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 安全最佳实践</div>
+                    <p>1. 遵循最小权限原则，只给必要的权限<br>2. 不要使用 cluster-admin，用更细粒度的角色<br>3. ServiceAccount 优于 UserAccount（更易管理）<br>4. 定期审计权限配置</p>
+                </div>`
+            },
+            {
+                title: "Kubernetes 控制器与自定义资源",
+                content: `<p>Kubernetes 的核心思想是<strong>声明式 API</strong>和<strong>控制器模式</strong>。内置控制器管理 Pod、Deployment、StatefulSet 等资源，而 CRD 允许我们扩展 Kubernetes 的能力。</p>
+                <div class="info-box">
+                    <p><strong>💡 控制器模式：</strong>Kubernetes 采用 "desired state vs current state" 的模式。控制器不断监控资源状态， reconcile  loop 确保实际状态向期望状态靠拢。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">常用内置控制器</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>控制器</th><th>管理的资源</th><th>核心功能</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Deployment</td><td>Pod</td><td>Pod 部署、滚动更新、回滚</td></tr>
+                            <tr><td>ReplicaSet</td><td>Pod</td><td>维持 Pod 副本数（已被 Deployment 使用）</td></tr>
+                            <tr><td>StatefulSet</td><td>Pod</td><td>有状态应用、持久标识、顺序部署</td></tr>
+                            <tr><td>DaemonSet</td><td>Pod</td><td>每个节点运行一个副本（日志收集、监控）</td></tr>
+                            <tr><td>Job</td><td>Pod</td><td>一次性任务，执行完成后退出</td></tr>
+                            <tr><td>CronJob</td><td>Job</td><td>定时任务，类似 cron</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">控制器工作原理</h3>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：控制器 Reconcile Loop</div>
+                    <p>每个控制器都有一个 Reconcile Loop，核心逻辑：</p>
+                    <pre><code>for {
+    // 1. 获取期望状态 (从 etcd 读取)
+    desired := getDesiredState()
+
+    // 2. 获取当前状态 (实际观察)
+    current := getCurrentState()
+
+    // 3. 计算差异
+    diff := desired - current
+
+    // 4. 执行动作使当前状态趋近期望状态
+    if diff != 0 {
+        reconcile(diff)
+    }
+
+    // 5. 等待变化（informer 机制）再继续
+    waitForChanges()
+}</code></pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">Deployment 控制器详解</h3>
+                <div class="memory-layout">
+                    <pre><code>Deployment ReplicaSet Pod 关系:
+
+┌──────────────────────────────────────────────────────────────┐
+│                        Deployment                             │
+│  ├── replicas: 3                                              │
+│  ├── selector: app=nginx                                     │
+│  └── strategy: RollingUpdate                                  │
+│      ├── maxSurge: 1         (最多超出期望副本数)              │
+│      └── maxUnavailable: 0  (最多不可用副本数)                 │
+├──────────────────────────────────────────────────────────────┤
+│  ┌─────────────────┐  ┌─────────────────┐                   │
+│  │   ReplicaSet     │  │   ReplicaSet     │  ← 滚动更新时    │
+│  │   (旧版本)       │  │   (新版本)       │    旧版本保持     │
+│  │   replicas: 0    │  │   replicas: 3    │    一段时间       │
+│  └─────────────────┘  └─────────────────┘                   │
+│         ↑                     ↑                               │
+│    ┌────┴────┐           ┌────┴────┐                         │
+│    │ Pod x 3 │           │ Pod x 3 │  ← 同时存在            │
+│    └─────────┘           └─────────┘                         │
+└──────────────────────────────────────────────────────────────┘</code></pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">自定义资源 CRD 与 Operator</h3>
+                <p>CRD（Custom Resource Definition）允许我们定义新的资源类型，而 Operator 是封装了特定应用管理逻辑的控制器。</p>
+                <pre><code># 定义一个 CRD
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: myapps.example.com
+spec:
+  group: example.com
+  names:
+    kind: MyApp
+    listKind: MyAppList
+    plural: myapps
+  scope: Namespaced
+  versions:
+  - name: v1
+    served: true
+    storage: true
+
+---
+# 使用自定义资源
+apiVersion: example.com/v1
+kind: MyApp
+metadata:
+  name: my-app
+spec:
+  size: 3
+  image: my-app:1.0</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 Operator 框架选择</div>
+                    <p>主流 Operator 开发框架：<br>
+                    • <strong>Kubebuilder</strong>：官方推荐的构建方式（基于 controller-runtime）<br>
+                    • <strong>Operator SDK</strong>：Red Hat 出品，支持 Helm、Ansible、Go<br>
+                    • <strong>KUDO</strong>：基于声明式的 Operator 开发</p>
+                </div>`
+            },
+            {
+                title: "Kubernetes 网络与 Ingress",
+                content: `<p>Kubernetes 网络模型遵循 <strong>IP-per-Pod</strong> 原则，每个 Pod 都有独立的 IP 地址，容器之间可以直接通过 IP 通信，无需 NAT。</p>
+                <div class="info-box">
+                    <p><strong>💡 网络原则：</strong>同一 Pod 内容器共享网络栈，通过 localhost 互相访问。不同 Pod 之间通过 Service 访问，Pod IP 是临时的、可变的。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Kubernetes 网络模型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>通信类型</th><th>实现方式</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>同一 Pod 内容器</td><td>共享网络命名空间，localhost 通信</td></tr>
+                            <tr><td>同一节点 Pod 之间</td><td>通过 cbr0（桥接）直接通信</td></tr>
+                            <tr><td>不同节点 Pod 之间</td><td>Overlay 网络（CNI 插件：Flannel、Calico）</td></tr>
+                            <tr><td>Pod → Service</td><td>kube-proxy 维护的 iptables/ipvs 规则</td></tr>
+                            <tr><td>外部 → Service</td><td>NodePort、LoadBalancer、Ingress</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：kube-proxy 网络转发</div>
+                    <p>kube-proxy 有三种模式，各有优缺点：</p>
+                    <div class="memory-layout">
+                        <pre><code>kube-proxy 模式对比:
+
+┌─────────────────────────────────────────────────────────────┐
+│                      Userspace 模式                          │
+│  ─────────────────────────────────────────────────────────  │
+│  优点：兼容性最好                                           │
+│  缺点：性能差（两次上下文切换：内核→用户态→内核）            │
+│  原理：kube-proxy 在用户态创建代理，劫持流量                 │
+│                        ↓                                    │
+│                    iptables 模式 (默认)                       │
+│  ─────────────────────────────────────────────────────────  │
+│  优点：内核级转发，性能好                                   │
+│  缺点：规则多时性能下降（大集群数千条规则）                  │
+│  原理：每个 Service 创建 iptables 规则，随机负载均衡         │
+│                        ↓                                    │
+│                    IPVS 模式 (推荐大集群)                     │
+│  ─────────────────────────────────────────────────────────  │
+│  优点：内核级转发，支持更多负载均衡算法                      │
+│  缺点：需要加载 ipvs 内核模块                               │
+│  原理：使用 IPVS 虚拟服务器，支持 RR/LC/SH 等算法           │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">Ingress 工作原理</h3>
+                <pre><code># Ingress 示例：基于域名的路由
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+  - host: app.example.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+      - path: /web
+        pathType: Prefix
+        backend:
+          service:
+            name: web-service
+            port:
+              number: 80
+  - host: admin.example.com
+    http:
+      paths:
+      - path: /
+        backend:
+          service:
+            name: admin-service
+            port:
+              number: 80</code></pre>
+                <div class="memory-layout">
+                    <pre><code>Ingress 请求处理流程:
+
+    ┌─────────┐
+    │  Client  │
+    └────┬────┘
+         │ HTTP 请求: app.example.com/api
+         ▼
+┌─────────────────┐
+│  Ingress Controller │  (如 Nginx Ingress)
+│  ┌─────────────┐ │
+│  │  反向代理    │ │  ← 根据 host + path 路由
+│  └─────────────┘ │
+└────────┬──────────┘
+         │ 匹配规则：app.example.com + /api
+         ▼
+┌─────────────────┐
+│  Service: api-service  │  (ClusterIP: 10.96.x.x)
+└────────┬────────┘
+         │ kube-proxy 负载均衡
+         ▼
+┌─────────────────┐
+│  Pod: api-xxx   │  (Pod IP: 10.244.1.15)
+└─────────────────┘</code></pre>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 Ingress Controller 选择</div>
+                    <p>• <strong>Nginx Ingress</strong>：功能最全，支持限流、熔断<br>
+                    • <strong>Traefik</strong>：轻量，支持 Let's Encrypt 自动证书<br>
+                    • <strong>Contour</strong>：基于 Envoy，支持 gRPC</p>
+                </div>`
+            },
+            {
+                title: "面试核心问题",
+                content: `<p>本章节汇总 Kubernetes 面试中最常问的核心问题。</p>
+                <h3 style="margin: 16px 0 8px">Q1：Pod 有哪些状态？</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>状态</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Pending</td><td>Pod 已创建，正在等待调度或拉取镜像</td></tr>
+                            <tr><td>Running</td><td>Pod 已绑定到节点，容器正在运行</td></tr>
+                            <tr><td>Succeeded</td><td>所有容器正常退出（Job）</td></tr>
+                            <tr><td>Failed</td><td>容器异常退出（非零状态）</td></tr>
+                            <tr><td>Unknown</td><td>无法获取 Pod 状态（节点通信问题）</td></tr>
+                            <tr><td>CrashLoopBackOff</td><td>容器反复崩溃重启</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Q2：Service 是如何工作的？</h3>
+                <p>核心是 kube-proxy 通过 iptables/ipvs 规则实现：</p>
+                <ul>
+                    <li>Service 创建后，kube-proxy 在每个节点创建相应的转发规则</li>
+                    <li>访问 Service IP:Port 时，iptables 规则将请求负载均衡到后端 Pod</li>
+                    <li>Pod IP 变化时，Endpoint Controller 会自动更新规则</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Q3：如何实现 Pod 的滚动更新？</h3>
+                <pre><code># 更新镜像
+kubectl set image deployment/my-app container=my-app:2.0
+
+# 查看滚动更新状态
+kubectl rollout status deployment/my-app
+
+# 暂停和恢复
+kubectl rollout pause deployment/my-app
+# ... 修改配置 ...
+kubectl rollout resume deployment/my-app
+
+# 回滚
+kubectl rollout undo deployment/my-app</code></pre>
+                <h3 style="margin: 16px 0 8px">Q4：如何排查 Pod 无法启动？</h3>
+                <pre><code># 1. 查看 Pod 状态
+kubectl get pod my-pod -o wide
+
+# 2. 查看 Pod 事件
+kubectl describe pod my-pod
+
+# 3. 查看日志
+kubectl logs my-pod
+kubectl logs my-pod -c sidecar  # 指定容器
+
+# 4. 进入容器调试
+kubectl exec -it my-pod -- /bin/sh
+
+# 5. 常见问题：
+# - ImagePullBackOff：镜像拉取失败（权限/网络）
+# - CrashLoopBackOff：应用启动失败
+# - OOMKilled：内存超限
+# - Pending：资源不足或调度失败</code></pre>
+                <h3 style="margin: 16px 0 8px">Q5：K8s 如何保证高可用？</h3>
+                <ul>
+                    <li><strong>多副本部署</strong>：Deployment 设置多个 replicas</li>
+                    <li><strong>健康检查</strong>：LivenessProbe、ReadinessProbe</li>
+                    <li><strong>资源限制</strong>：避免单个 Pod 耗尽节点资源</li>
+                    <li><strong>Pod 反亲和性</strong>：分散到不同节点</li>
+                    <li><strong>集群多节点</strong>：Control Plane 高可用</li>
+                    <li><strong>存储高可用</strong>：使用持久化存储的副本机制</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 加分回答</div>
+                    <p>能说出 Pod 的生命周期、Init Container 的作用、存储类的动态供给原理。</p>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<p>Kubernetes 是云原生时代的核心技术，面试中几乎是必问内容。本章节总结面试重点和回答技巧。</p>
+                <h3 style="margin: 16px 0 8px">必掌握知识点</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>优先级</th><th>知识点</th><th>面试问法</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>★★★★★</td><td>Pod/Deployment/Service</td><td>概念、三者关系、 YAML 编写</td></tr>
+                            <tr><td>★★★★★</td><td>调度机制</td><td>亲和性、污点容忍、打分机制</td></tr>
+                            <tr><td>★★★★★</td><td>存储管理</td><td>PV/PVC/StorageClass</td></tr>
+                            <tr><td>★★★★☆</td><td>ConfigMap/Secret</td><td>区别、使用方式、安全考虑</td></tr>
+                            <tr><td>★★★★☆</td><td>RBAC</td><td>Role/ClusterRole 区别</td></tr>
+                            <tr><td>★★★☆☆</td><td>Ingress</td><td>工作原理、与 Service 区别</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">高频追问</h3>
+                <ul>
+                    <li><strong>Q：</strong>Pod 启动不起来怎么办？<br><strong>A：</strong>kubectl describe 看事件，kubectl logs 看日志</li>
+                    <li><strong>Q：</strong>Service 如何实现负载均衡？<br><strong>A：</strong>kube-proxy 维护 iptables 规则，轮询转发</li>
+                    <li><strong>Q：</strong>如何让 Pod 调度到特定节点？<br><strong>A：</strong>节点亲和性、节点选择器、污点容忍</li>
+                    <li><strong>Q：</strong>有状态和无状态应用如何选择 StatefulSet？<br><strong>A：</strong>需要稳定网络标识、持久存储、顺序部署的用 StatefulSet</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">加分知识点</h3>
+                <ul>
+                    <li>HPA（Horizontal Pod Autoscaler）自动扩缩容</li>
+                    <li>网络策略（NetworkPolicy）</li>
+                    <li>ResourceQuota 和 LimitRange</li>
+                    <li>Pod 中断预算（PDB）</li>
+                    <li>Operator 模式开发自定义控制器</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最后的建议</div>
+                    <p>1. 理解原理比背配置更重要<br>2. 多动手搭建集群做实验<br>3. 准备 1-2 个生产环境的实际案例<br>4. 对比 K8s 和 Docker Swarm、Nomad 的区别</p>
+                </div>`
+            }
+        ];
+
+        let currentChapter = 0;
+
+        function renderChapter(index) {
+            const chapter = chapters[index];
+            document.getElementById('chapterNumber').textContent = index + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('currentChapter').textContent = index + 1;
+            document.getElementById('progressBar').style.width =
+                ((index + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = index === 0;
+            document.getElementById('footerPrev').disabled = index === 0;
+            document.getElementById('nextChapter').disabled = index === chapters.length - 1;
+            document.getElementById('footerNext').disabled = index === chapters.length - 1;
+
+            document.querySelectorAll('.chapter-index-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapter + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapter = newIndex;
+                renderChapter(currentChapter);
+            }
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+
+            if (dropdown.classList.contains('show')) {
+                renderChapterIndex();
+            }
+        }
+
+        function renderChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, i) => `
+                <div class="chapter-index-item ${i === currentChapter ? 'active' : ''}"
+                     onclick="goToChapter(${i})">
+                    <span class="idx">${i + 1}</span>
+                    <span>${ch.title}</span>
+                </div>
+            `).join('');
+        }
+
+        function goToChapter(index) {
+            currentChapter = index;
+            renderChapter(currentChapter);
+            document.getElementById('chapterIndexDropdown').classList.remove('show');
+            document.getElementById('chapterIndexBtn').classList.remove('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                navigateChapter(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                navigateChapter(-1);
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        document.getElementById('totalChapters').textContent = chapters.length;
+        renderChapter(0);
+    </script>
+</body>
+</html>

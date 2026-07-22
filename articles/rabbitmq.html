@@ -1,0 +1,3267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RabbitMQ 从入门到精通 - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 56px 24px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .rabbitmq-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(255, 165, 0, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD700;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            font-size: 0.7rem;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            font-weight: 600;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        .card-content h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 20px 0 8px;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .inline-code {
+            background: #F3F4F6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--primary);
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .success-box {
+            background: var(--success-bg);
+            border-left: 4px solid var(--success);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .success-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .warning-box {
+            background: var(--warning-bg);
+            border-left: 4px solid var(--warning);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .warning-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .danger-box {
+            background: var(--danger-bg);
+            border-left: 4px solid var(--danger);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .danger-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .analogy-box {
+            background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+            border: 1px solid #81C784;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .analogy-box .analogy-title {
+            font-weight: 600;
+            color: #2E7D32;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-box {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+
+        .step-box .step-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-number {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .comparison-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .comparison-item {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .comparison-item h4 {
+            margin: 0 0 8px 0;
+            color: var(--primary);
+        }
+
+        .comparison-item p {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            border: none;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid #E5E7EB;
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-right: 4px;
+        }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #E5E7EB, transparent);
+            margin: 32px 0;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+            .comparison-card {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="rabbitmq-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">MQ</div>
+                    <div class="medal-number">17</div>
+                    <div class="medal-text">章节</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                RabbitMQ
+            </div>
+            <h1 class="module-title">RabbitMQ 从入门到精通</h1>
+            <p class="module-subtitle">从快递公司理解消息队列 · AMQP协议详解 · 17个章节由浅入深</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">60</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">19</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">交换机类型</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">20</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">先来聊聊什么是消息队列</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · RabbitMQ 从入门到精通系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            // ==================== 基础入门篇 ====================
+            {
+                title: "先来聊聊什么是消息队列",
+                content: `<p>在正式学习 RabbitMQ 之前，我们需要先理解一个核心问题：<strong>什么是消息队列？为什么要用它？</strong></p>
+
+                <h3>用一个生动的例子理解消息队列</h3>
+                <div class="analogy-box">
+                    <div class="analogy-title">🏠 生活中的例子：点外卖</div>
+                    <p>想象你去餐厅点餐，传统流程是这样的：</p>
+                    <ul>
+                        <li>你下单 → 厨房开始做菜 → 你等待 → 菜做好了端给你</li>
+                    </ul>
+                    <p>问题在哪？<strong>你必须一直等到菜做完才能离开</strong>。如果厨房很慢，你需要等很久很久。</p>
+                    <p>现在餐厅的解决方案是这样的：</p>
+                    <ul>
+                        <li><strong>第一步：</strong>你下单，收银员给你一个小票（消息）</li>
+                        <li><strong>第二步：</strong>厨房看到小票，开始做菜（异步处理）</li>
+                        <li><strong>第三步：</strong>你可以去做自己的事，比如刷手机</li>
+                        <li><strong>第四步：</strong>菜做好了，服务员叫号取餐（回调通知）</li>
+                    </ul>
+                    <p>这个"小票系统"就是消息队列的雏形。<strong>你不需要一直在原地等待</strong>，只需要下单后拿到一个凭证，厨师会按时完成工作。</p>
+                </div>
+
+                <h3>技术世界中的场景</h3>
+                <p>在软件开发中，有一个常见的场景：<strong>用户注册后需要发送欢迎邮件</strong>。</p>
+
+                <div class="step-box">
+                    <div class="step-title">
+                        <span class="step-number">1</span>
+                        最原始的方式：同步处理
+                    </div>
+                    <pre><code>用户点击"注册" →
+    后端处理注册逻辑（耗时500ms） →
+    发送邮件（耗时2000ms） →
+    返回"注册成功"给用户
+
+总耗时：2500ms 用户要等很久！</code></pre>
+                </div>
+
+                <div class="step-box">
+                    <div class="step-title">
+                        <span class="step-number">2</span>
+                        使用消息队列后：异步处理
+                    </div>
+                    <pre><code>用户点击"注册" →
+    后端处理注册逻辑（耗时500ms） →
+    发一条"发送邮件"的消息到队列 →
+    立即返回"注册成功"给用户
+
+总耗时：500ms 用户秒级响应！
+
+邮件会在后台慢慢发送，不影响用户感受</code></pre>
+                </div>
+
+                <h3>消息队列的四大好处</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>好处</th><th>解释</th><th>打个比方</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>异步处理</strong></td>
+                                <td>不需要等待所有操作完成才返回结果</td>
+                                <td>点餐后不用守在厨房门口</td>
+                            </tr>
+                            <tr>
+                                <td><strong>解耦</strong></td>
+                                <td>发送方和接收方不需要同时在线，也不需要知道彼此</td>
+                                <td>外卖小哥和厨房不需要认识</td>
+                            </tr>
+                            <tr>
+                                <td><strong>削峰填谷</strong></td>
+                                <td>高峰期积压的消息会在低谷期慢慢处理</td>
+                                <td>节假日快递积压，节后慢慢送</td>
+                            </tr>
+                            <tr>
+                                <td><strong>可靠传输</strong></td>
+                                <td>消息会被持久保存，发送失败可以重试</td>
+                                <td>快递如果送不到会重新配送</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>💡 一句话总结：</strong>消息队列就像一个缓冲区，让数据的生产和消费可以不同时进行，从而提高系统的响应速度和稳定性。</p>
+                </div>`
+            },
+            {
+                title: "RabbitMQ 是什么",
+                content: `<p>了解了消息队列的概念后，我们来看看 <strong>RabbitMQ</strong> 到底是什么。</p>
+
+                <h3>RabbitMQ 简介</h3>
+                <p><strong>RabbitMQ</strong> 是一个实现了 <strong>AMQP（Advanced Message Queuing Protocol）协议</strong>的消息中间件，由 Erlang 语言开发，具有高可靠、易扩展、集群功能强大等特点。</p>
+
+                <div class="info-box">
+                    <p><strong>📌 关键词解释：</strong></p>
+                    <ul>
+                        <li><strong>AMQP</strong>：高级消息队列协议，是消息队列的通用标准，就像 USB 接口协议一样，规定了数据传输的格式和规则</li>
+                        <li><strong>中间件</strong>：介于操作系统和应用程序之间的软件，这里指消息队列软件</li>
+                        <li><strong>Erlang</strong>：一种编程语言，天生适合处理高并发和分布式系统</li>
+                    </ul>
+                </div>
+
+                <h3>谁在用 RabbitMQ？</h3>
+                <p>RabbitMQ 被广泛应用于各种大型互联网公司和传统企业：</p>
+                <ul>
+                    <li><strong>互联网</strong>：阿里巴巴、豆瓣、去哪儿网</li>
+                    <li><strong>金融</strong>：摩根大通、美国银行</li>
+                    <li><strong>电信</strong>：AT&T、威瑞森电信</li>
+                </ul>
+
+                <h3>RabbitMQ 的特点</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特点</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>可靠性</strong></td><td>支持消息持久化、确认机制、事务等，保证消息不丢失</td></tr>
+                            <tr><td><strong>灵活的路由</strong></td><td>四种交换机类型，可实现复杂的消息路由规则</td></tr>
+                            <tr><td><strong>集群</strong></td><td>支持集群部署，提供高可用性</td></tr>
+                            <tr><td><strong>插件扩展</strong></td><td>支持多种插件，如 Federation、Shovel、Management 等</td></tr>
+                            <tr><td><strong>多协议</strong></td><td>除了 AMQP，还支持 MQTT、STOMP 等协议</td></tr>
+                            <tr><td><strong>多语言客户端</strong></td><td>提供 Go、Java、C、Node.js 等几乎所有主流语言的客户端</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>RabbitMQ vs 其他 MQ</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>RabbitMQ</th><th>Kafka</th><th>RocketMQ</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>吞吐量</td><td>万级/秒</td><td>百万级/秒</td><td>十万级/秒</td></tr>
+                            <tr><td>延迟</td><td>微秒级（最低）</td><td>毫秒级</td><td>毫秒级</td></tr>
+                            <tr><td>消息可靠性</td><td>非常高</td><td>相对较低</td><td>非常高</td></tr>
+                            <tr><td>功能丰富度</td><td>非常丰富</td><td>较少（主要做日志）</td><td>丰富</td></tr>
+                            <tr><td>学习曲线</td><td>中等</td><td>中等</td><td>较陡</td></tr>
+                            <tr><td>适用场景</td><td>业务消息、可靠传输</td><td>日志、大数据、流处理</td><td>电商、金融等可靠场景</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 选型建议</div>
+                    <p>如果是<strong>可靠性要求高的业务系统</strong>（如订单、支付），优先选择 RabbitMQ 或 RocketMQ。如果是<strong>日志收集、大数据场景</strong>，选择 Kafka 更合适。</p>
+                </div>`
+            },
+            {
+                title: "AMQP 协议核心概念",
+                content: `<p>理解了 RabbitMQ 是什么后，我们来学习它的核心——<strong>AMQP 协议模型</strong>。</p>
+
+                <h3>AMQP 的基本角色</h3>
+                <p>在 AMQP 中，有三个核心角色：</p>
+
+                <div class="step-box">
+                    <div class="step-title">
+                        <span class="step-number">1</span>
+                        Producer（生产者）
+                    </div>
+                    <p><strong>负责发送消息的程序</strong>。就像外卖平台 APP，生成订单消息。</p>
+                </div>
+
+                <div class="step-box">
+                    <div class="step-title">
+                        <span class="step-number">2</span>
+                        Broker（消息服务器）
+                    </div>
+                    <p><strong>RabbitMQ 就是这个 Broker</strong>。就像餐厅，负责接收订单、分发任务。</p>
+                </div>
+
+                <div class="step-box">
+                    <div class="step-title">
+                        <span class="step-number">3</span>
+                        Consumer（消费者）
+                    </div>
+                    <p><strong>接收并处理消息的程序</strong>。就像厨房厨师，处理订单做菜。</p>
+                </div>
+
+                <h3>消息的传输流程</h3>
+                <pre><code>┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Producer   │────▶│   Broker    │────▶│  Consumer   │
+│  (生产者)   │     │  (RabbitMQ)  │     │  (消费者)    │
+└─────────────┘     └─────────────┘     └─────────────┘
+                           │
+                    ┌──────┴──────┐
+                    │  Exchange   │
+                    │  (交换机)    │
+                    └──────┬──────┘
+                           │
+                    ┌──────┴──────┐
+                    │   Queue     │
+                    │   (队列)    │
+                    └─────────────┘</code></pre>
+
+                <p>等等，这里多了一个 <strong>Exchange（交换机）</strong>，这是 RabbitMQ 的核心概念之一。</p>
+
+                <h3>为什么需要交换机？</h3>
+                <div class="analogy-box">
+                    <div class="analogy-title">🏢 快递公司类比</div>
+                    <p>想象你寄一个快递：</p>
+                    <ul>
+                        <li><strong>你把包裹交给快递员</strong>（Producer 发送消息到 Exchange）</li>
+                        <li><strong>快递员根据地址标签分配到哪个区域仓库</strong>（Exchange 根据 Routing Key 路由）</li>
+                        <li><strong>仓库里等着收件人来取</strong>（Queue 存储消息）</li>
+                        <li><strong>收件人凭取件码取走包裹</strong>（Consumer 从 Queue 消费消息）</li>
+                    </ul>
+                    <p><strong>没有交换机会怎样？</strong>消息会直接扔到一个默认队列里，无法实现灵活的分发规则。</p>
+                </div>
+
+                <h3>核心概念速查表</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>概念</th><th>英文</th><th>作用</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>生产者</strong></td><td>Producer</td><td>发送消息的应用</td></tr>
+                            <tr><td><strong>消费者</strong></td><td>Consumer</td><td>接收消息的应用</td></tr>
+                            <tr><td><strong>交换机</strong></td><td>Exchange</td><td>消息路由的分发器</td></tr>
+                            <tr><td><strong>队列</strong></td><td>Queue</td><td>存储消息的容器</td></tr>
+                            <tr><td><strong>绑定</strong></td><td>Binding</td><td>交换机和队列的关联规则</td></tr>
+                            <tr><td><strong>路由键</strong></td><td>Routing Key</td><td>消息携带的路由信息</td></tr>
+                            <tr><td><strong>消息</strong></td><td>Message</td><td>传递的数据内容</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>💡 记忆技巧：</strong>可以这样理解——交换机是"分拣中心"，队列是"仓库"，绑定是"分拣规则"，路由键是"收件地址"。</p>
+                </div>`
+            },
+            {
+                title: "安装和快速上手",
+                content: `<p>光学理论不够，我们来实际动手安装和使用 RabbitMQ。</p>
+
+                <h3>安装方式一：Docker（推荐）</h3>
+                <p>如果你有 Docker 环境，一条命令就能启动：</p>
+                <pre><code>docker run -d \\
+  --name rabbitmq \\
+  -p 5672:5672 \\
+  -p 15672:15672 \\
+  -e RABBITMQ_DEFAULT_USER=admin \\
+  -e RABBITMQ_DEFAULT_PASS=admin123 \\
+  rabbitmq:3-management</code></pre>
+
+                <div class="success-box">
+                    <p><strong>✅ 成功标准：</strong>访问 http://localhost:15672 能看到管理界面，用户名 admin，密码 admin123</p>
+                </div>
+
+                <h3>安装方式二：Linux/Mac</h3>
+                <pre><code># Mac (使用 Homebrew)
+brew install rabbitmq
+brew services start rabbitmq
+
+# Linux (以 Ubuntu 为例)
+apt-get install rabbitmq-server
+systemctl start rabbitmq-server
+
+# Linux (以 CentOS 为例)
+yum install rabbitmq-server
+systemctl start rabbitmq-server</code></pre>
+
+                <h3>安装方式三：Windows</h3>
+                <p>Windows 用户推荐使用 Docker，或者下载安装包：</p>
+                <pre><code># 下载地址：http://www.rabbitmq.com/install-windows.html
+# 安装后修改配置启用管理界面
+rabbitmq-plugins enable rabbitmq_management</code></pre>
+
+                <h3>管理界面介绍</h3>
+                <p>RabbitMQ 自带一个 Web 管理界面，功能强大：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>端口</th><th>用途</th><th>访问地址</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>5672</td><td>AMQP 协议端口</td><td>代码连接用</td></tr>
+                            <tr><td>15672</td><td>管理界面</td><td>http://localhost:15672</td></tr>
+                            <tr><td>15692</td><td>Prometheus 指标</td><td>监控用</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>客户端连接测试</h3>
+                <p>用 Go 快速测试连接：</p>
+                <pre><code>// 安装客户端
+// go get github.com/rabbitmq/amqp091-go
+
+// 连接并发送消息
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+    "time"
+
+    amqp "github.com/rabbitmq/amqp091-go"
+)
+
+func main() {
+    // 连接到 RabbitMQ
+    conn, err := amqp.Dial("amqp://admin:admin123@localhost:5672/")
+    if err != nil {
+        log.Fatalf("连接失败: %s", err)
+    }
+    defer conn.Close()
+
+    ch, err := conn.Channel()
+    if err != nil {
+        log.Fatalf("打开 channel 失败: %s", err)
+    }
+    defer ch.Close()
+
+    // 发送一条消息
+    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+    defer cancel()
+
+    body := "Hello RabbitMQ!"
+    err = ch.PublishWithContext(ctx,
+        "",           // 交换机
+        "test_queue", // 路由键
+        false,        // mandatory
+        false,        // immediate
+        amqp.Publishing{
+            ContentType: "text/plain",
+            Body:        []byte(body),
+        })
+    if err != nil {
+        log.Fatalf("发送消息失败: %s", err)
+    }
+
+    fmt.Println("消息发送成功")
+}</code></pre>
+
+                <div class="info-box">
+                    <p><strong>💡 提示：</strong>Docker 方式最简单快捷，建议新手使用。如果遇到问题，检查端口是否被占用，或是否开启了 Docker Desktop。</p>
+                </div>`
+            },
+            {
+                title: "Exchange 交换机详解",
+                content: `<p><strong>Exchange（交换机）</strong>是 RabbitMQ 最核心的组件，绝对值得单独用一整章来讲解。</p>
+
+                <h3>交换机的工作原理</h3>
+                <p>消息从生产者发出后，<strong>首先到达 Exchange</strong>，Exchange 根据一定的规则（Exchange Type + Binding + Routing Key）决定把消息发送到哪个队列。</p>
+
+                <pre><code>                    ┌──────────────────────────────────────┐
+                    │                                      │
+┌─────────┐          │   ┌─────────┐    ┌──────────────┐  │
+│ Producer │──────────▶│   │Exchange │───▶│  Queue A     │  │
+└─────────┘          │   │  类型   │    │ binding_key  │  │
+                      │   └─────────┘    │ ="order.*"   │  │
+                      │        │        └──────────────┘  │
+                      │        │                          │
+                      │        │        ┌──────────────┐  │
+                      │        └───────▶│  Queue B     │  │
+                      │                 │ binding_key  │  │
+                      │                 │ ="notify.*"  │  │
+                      │                 └──────────────┘  │
+                      │   Routing Key = "order.created"  │
+                      └──────────────────────────────────────┘</code></pre>
+
+                <h3>四种交换机类型</h3>
+                <p>RabbitMQ 支持四种不同类型的交换机，各有用途：</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>路由规则</th><th>使用场景</th><th>常用程度</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>Direct</strong></td><td>精确匹配 Routing Key</td><td>点对点消息</td><td>★★★★★</td></tr>
+                            <tr><td><strong>Fanout</strong></td><td>广播到所有队列</td><td>群发通知</td><td>★★★★☆</td></tr>
+                            <tr><td><strong>Topic</strong></td><td>通配符模式匹配</td><td>复杂路由</td><td>★★★☆☆</td></tr>
+                            <tr><td><strong>Headers</strong></td><td>根据消息头匹配</td><td>多条件路由</td><td>★★☆☆☆</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>1. Direct 交换机（最常用）</h3>
+                <p><strong>精确匹配</strong>：只有 Routing Key 和 Binding Key 完全一致，消息才会被路由到对应的队列。</p>
+                <pre><code>┌─────────────┐    routing_key="order.created"    ┌─────────────┐
+│  Exchange   │──────────────────────────────────▶│ order.queue │
+│  (direct)   │                                   └─────────────┘
+│             │    routing_key="order.canceled"
+│  order_ex   │──────────────────────────────────▶┌─────────────┐
+└─────────────┘                                    │cancel.queue│
+                                                   └─────────────┘</code></pre>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">🏠 类比理解 Direct</div>
+                    <p>就像寄快递：</p>
+                    <ul>
+                        <li>你写的收件地址是"北京市朝阳区XX小区"（Routing Key）</li>
+                        <li>快递公司有规则：北京件 → 北京仓库， 上海件 → 上海仓库（Binding Key）</li>
+                        <li>如果收件地址是"北京"，就匹配"北京仓库"，快递送北京仓库</li>
+                    </ul>
+                </div>
+
+                <h3>2. Fanout 交换机</h3>
+                <p><strong>广播模式</strong>：无视 Routing Key，把消息发送给所有绑定的队列。就像广播电台，所有收听者都能收到。</p>
+                <pre><code>┌─────────────┐                       ┌─────────────┐
+│  Exchange   │──────────────────────────────▶│  Queue A   │
+│  (fanout)   │                              └─────────────┘
+│             │                              ┌─────────────┐
+│  news_ex    │──────────────────────────────▶│  Queue B   │
+│             │                              └─────────────┘
+│             │                              ┌─────────────┐
+│             │──────────────────────────────▶│  Queue C   │
+└─────────────┘                              └─────────────┘
+     │
+     │ 消息会同时发给 A、B、C 三个队列</code></pre>
+
+                <h3>3. Topic 交换机（最灵活）</h3>
+                <p><strong>通配符匹配</strong>：支持 <code class="inline-code">*</code>（匹配一个单词）和 <code class="inline-code">#</code>（匹配零个或多个单词）。</p>
+                <pre><code>Binding Key 例子：
+┌──────────────────┬────────────────────────────────────────────┐
+│ binding_key      │ 能匹配的消息                                  │
+├──────────────────┼────────────────────────────────────────────┤
+│ *.order.*        │ create.order.new, pay.order.ok, user.order.* │
+│ order.#          │ order, order.created, order.created.paid    │
+│ #.order          │ myorder, a.b.order, user.order             │
+│ *.notify         │ email.notify, sms.notify, push.notify      │
+└──────────────────┴────────────────────────────────────────────┘</code></pre>
+
+                <div class="info-box">
+                    <p><strong>💡 使用场景示例：</strong>如果你有一个订单系统，需要根据不同操作做不同处理：</p>
+                    <ul>
+                        <li><code class="inline-code">order.created</code> → 发送欢迎邮件、创建用户积分账户</li>
+                        <li><code class="inline-code">order.paid</code> → 扣库存、发短信通知商家</li>
+                        <li><code class="inline-code">order.cancelled</code> → 恢复库存、发送退款通知</li>
+                    </ul>
+                    <p>用 Topic 交换机，一个 binding_key <code class="inline-code">order.*</code> 就能匹配所有订单相关消息！</p>
+                </div>
+
+                <h3>4. Headers 交换机（很少用）</h3>
+                <p>根据消息头部的属性来匹配，用得较少，了解即可：</p>
+                <pre><code>// Go 示例：Headers 交换机
+args := amqp.Table{
+    "x-match": "all",        // all=所有属性都要匹配, any=任一属性匹配
+    "format":    "json",
+    "version":   "v2",
+}
+err = ch.QueueBind("my_queue", "", "headers_exchange", false, args)</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 实战建议</div>
+                    <p>日常开发中：</p>
+                    <ul>
+                        <li><strong>80% 用 Direct</strong>：简单直接，需要精确匹配</li>
+                        <li><strong>15% 用 Topic</strong>：需要灵活路由规则</li>
+                        <li><strong>5% 用 Fanout</strong>：需要广播通知</li>
+                        <li><strong>Headers 基本不用</strong>：性能差，规则复杂</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "Queue 队列详解",
+                content: `<p><strong>Queue（队列）</strong>是 RabbitMQ 中存储消息的容器，是消息最终到达的地方。</p>
+
+                <h3>队列的特点</h3>
+                <ul>
+                    <li><strong>FIFO 顺序</strong>：先进先出，消息按到达顺序处理</li>
+                    <li><strong>先进先出</strong>：但注意，RabbitMQ 不保证严格的顺序，因为多消费者可能是并行处理的</li>
+                    <li><strong>消息堆积</strong>：如果消费者处理慢，消息会在队列里积压</li>
+                </ul>
+
+                <h3>队列属性详解</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>属性</th><th>说明</th><th>建议</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Name（名称）</strong></td>
+                                <td>队列的名字，必须唯一，最大 255 字节</td>
+                                <td>建议用有意义的命名，如 <code class="inline-code">order.created.queue</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Durable（持久化）</strong></td>
+                                <td>true 表示 RabbitMQ 重启后队列还在</td>
+                                <td><strong>生产环境必须为 true</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Exclusive（独占）</strong></td>
+                                <td>true 表示只能一个消费者，连接断就删除</td>
+                                <td>临时队列用，如 RPC 回调队列</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Auto-delete</strong></td>
+                                <td>所有消费者取消订阅后自动删除</td>
+                                <td>配合 Exclusive 使用</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>队列声明示例</h3>
+                <pre><code>// Go 示例：声明一个持久化队列
+args := amqp.Table{
+    "x-dead-letter-exchange":    "dlx.exchange",
+    "x-dead-letter-routing-key": "dlx.order",
+    "x-message-ttl":             int32(1800000), // 30分钟
+}
+_, err = ch.QueueDeclare(
+    "order_queue", // 队列名
+    true,          // durable: 持久化
+    false,         // delete: when unused
+    false,         // exclusive: 非独占
+    false,         // no-wait
+    args,          // arguments
+)</code></pre>
+
+                <h3>队列与消费者的关系</h3>
+                <p>一个队列可以有多个消费者，消息会在消费者之间<strong>轮询分发</strong>：</p>
+
+                <pre><code>                    ┌─────────────┐
+                    │   Queue     │
+                    │ order_queue │
+                    └──────┬──────┘
+                           │
+            ┌──────────────┼──────────────┐
+            │              │              │
+            ▼              ▼              ▼
+       ┌─────────┐   ┌─────────┐   ┌─────────┐
+       │Consumer1│   │Consumer2│   │Consumer3│
+       │ msg #1  │   │ msg #2  │   │ msg #3  │
+       └─────────┘   └─────────┘   └─────────┘
+            │              │              │
+            ▼              ▼              ▼
+        处理中...     处理中...     处理中...</code></pre>
+
+                <div class="warning-box">
+                    <p><strong>⚠️ 重要提醒：</strong>默认情况下，RabbitMQ 会把消息<strong>均匀</strong>分发给每个消费者（Round-Robin 轮询），不是负载均衡！如果某个消费者处理速度快，它也不会自动获得更多消息。</p>
+                </div>
+
+                <h3>公平分发 vs 轮询分发</h3>
+                <pre><code># 如果需要公平分发（处理完一条再拿下一条），设置 prefetch
+channel.basic_qos(prefetch_count=1)
+
+# 效果：
+# Consumer1 拿到 msg #1，处理需要 5 秒
+# Consumer2 拿到 msg #2，处理需要 1 秒
+# Consumer2 处理完后才拿下一条，而不是在等待的 Consumer1 拿下一条</code></pre>
+
+                <h3>临时队列 vs 永久队列</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>创建方式</th><th>断开连接后</th><th>用途</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>永久队列</td><td>指定名称，durable=true</td><td>保留</td><td>业务消息队列</td></tr>
+                            <tr><td>临时队列</td><td>不指定名称，或 auto_delete=true</td><td>自动删除</td><td>RPC 回调队列</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <ul>
+                        <li>队列名称要有业务含义，便于排查问题</li>
+                        <li>生产环境必须设置 durable=true</li>
+                        <li>如果需要公平分发，设置 prefetch_count=1</li>
+                        <li>队列名称不要太长（最大 255 字节）</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: " Binding 绑定详解",
+                content: `<p>学习了 Exchange 和 Queue 后，我们需要理解它们之间的"桥梁"——<strong>Binding（绑定）</strong>。</p>
+
+                <h3>什么是 Binding？</h3>
+                <p><strong>Binding</strong> 是定义交换机和队列之间关系的规定。它告诉 Exchange：哪些消息应该发到哪个队列。</p>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">🏢 快递公司类比</div>
+                    <p>Binding 就像快递公司的"派送规则"：</p>
+                    <ul>
+                        <li>北京市朝阳区 → 朝阳配送站（绑定规则）</li>
+                        <li>上海市浦东区 → 浦东配送站（绑定规则）</li>
+                    </ul>
+                    <p>当快递（消息）到达时，根据收件地址（Routing Key）匹配这些规则（Binding），决定送到哪个配送站（Queue）。</p>
+                </div>
+
+                <h3>Binding 的构成</h3>
+                <p>一个 Binding 由三部分组成：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>组成</th><th>说明</th><th>类比</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Queue（队列）</td><td>绑定的目标队列</td><td>配送站</td></tr>
+                            <tr><td>Exchange（交换机）</td><td>被绑定的交换机</td><td>区域分拣中心</td></tr>
+                            <tr><td>Binding Key（绑定键）</td><td>匹配规则</td><td>地址匹配规则</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Binding 的工作流程</h3>
+                <pre><code>┌─────────────┐                    ┌─────────────┐
+│  Exchange  │                    │   Queue    │
+│ order_ex   │◀───────────────────│order_queue │
+└─────┬──────┘                    └─────────────┘
+      │         binding_key
+      │         "order.created"
+      │
+      │ 收到消息，routing_key="order.created"
+      │
+      ▼ 用 routing_key 匹配 binding_key
+  ┌─────────────────────────────────┐
+  │ "order.created" == "order.created" │
+  │         匹配成功！                 │
+  └─────────────────────────────────┘
+                    │
+                    ▼
+              消息进入 order_queue</code></pre>
+
+                <h3>Binding Key 与 Routing Key 的关系</h3>
+                <p>这两个概念经常让人混淆：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>概念</th><th>什么时候用</th><th>谁来设置</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>Routing Key</strong></td><td>发送消息时</td><td>生产者（Producer）</td></tr>
+                            <tr><td><strong>Binding Key</strong></td><td>创建绑定时</td><td>开发者/系统管理员</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>💡 理解记忆：</strong>可以把 Binding 想象成"收件地址簿"，Routing Key 想象成"实际填写的收件地址"。交换机拿着地址簿去匹配实际地址，决定送到哪个仓库。</p>
+                </div>
+
+                <h3>不同交换机类型的 Binding</h3>
+
+                <h4>Direct 交换机</h4>
+                <pre><code># Binding：queue="order_queue", binding_key="order.created"
+# 发送：routing_key="order.created"
+# 匹配：完全一致 → 成功路由
+
+# 发送：routing_key="order.paid"
+# 匹配：不匹配 → 消息丢失（除非设置了备份交换机）</code></pre>
+
+                <h4>Topic 交换机</h4>
+                <pre><code># Binding：binding_key="order.*"
+# 发送：routing_key="order.created" → 匹配 order.* → 成功
+# 发送：routing_key="order.paid" → 匹配 order.* → 成功
+# 发送：routing_key="user.login" → 不匹配 → 消息丢失
+
+# Binding：binding_key="#.notify"
+# 发送：routing_key="order.notify" → 匹配 #.notify → 成功
+# 发送：routing_key="email.notify" → 匹配 #.notify → 成功</code></pre>
+
+                <h4>Fanout 交换机</h4>
+                <pre><code># Fanout 交换机无视 binding_key
+# 所有绑定的队列都会收到消息
+# 因此 binding_key 填写空字符串 "" 即可
+channel.queue_bind(queue, exchange, routing_key="")</code></pre>
+
+                <h3>创建 Binding 的示例</h3>
+                <pre><code>// Go 示例：创建 Binding
+err = ch.QueueBind(
+    "order_queue",     // 队列名
+    "order.created",   // routing_key (binding_key)
+    "order_exchange",  // 交换机名
+    false,            // no-wait
+    nil,              // arguments
+)</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 常见错误</div>
+                    <p><strong>错误 1：</strong>Binding Key 写错了</p>
+                    <pre><code># Binding: binding_key="order_created" (下划线)
+# 发送: routing_key="order.created" (点号)
+# 结果：消息匹配不上，直接丢失！</code></pre>
+                    <p><strong>错误 2：</strong>先发送消息，后创建队列</p>
+                    <pre><code># 如果队列不存在就发送消息，消息会丢失
+# 正确顺序：先声明队列 → 再创建 Binding → 最后发送消息</code></pre>
+                </div>`
+            },
+            // ==================== 核心机制篇 ====================
+            {
+                title: "消息确认机制",
+                content: `<p>消息确认机制是 RabbitMQ 保证消息可靠传递的核心，必须深入理解。</p>
+
+                <h3>为什么需要确认机制？</h3>
+                <div class="analogy-box">
+                    <div class="analogy-title">📦 快递签收类比</div>
+                    <p>想象你收到一个快递，如果没有"签收"这个动作：</p>
+                    <ul>
+                        <li>快递员把包裹放门口就走了</li>
+                        <li>结果包裹被人顺手拿走、你根本没收到</li>
+                        <li>快递员还以为你已经签收了</li>
+                    </ul>
+                    <p><strong>消息确认机制就是这个"签收"动作</strong>。消费者告诉 RabbitMQ："我收到并处理成功了"，或者"处理失败了"。</p>
+                </div>
+
+                <h3>ACK 确认模式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>说明</th><th>代码</th><th>适用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>自动 ACK</strong></td>
+                                <td>消息投递后立即删除</td>
+                                <td>auto_ack=True</td>
+                                <td>不重要消息，允许丢失</td>
+                            </tr>
+                            <tr>
+                                <td><strong>手动 ACK</strong></td>
+                                <td>消费者处理完后自行确认</td>
+                                <td>auto_ack=False</td>
+                                <td>重要消息，不能丢失</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>手动确认示例</h3>
+                <pre><code>// Go 示例：手动 ACK 消费消息
+
+// 消费者
+msgs, err := ch.Consume(
+    "order_queue", // 队列名
+    "",            // consumer tag
+    false,         // auto-ack: false 表示手动确认
+    false,         // exclusive
+    false,         // no-local
+    false,         // no-wait
+    nil,           // args
+)
+if err != nil {
+    log.Fatal(err)
+}
+
+go func() {
+    for msg := range msgs {
+        // 1. 处理消息
+        err := processOrder(string(msg.Body))
+        if err != nil {
+            // 3. 处理失败，拒绝消息
+            // requeue=false：不重新入队，会进入死信队列
+            msg.Nack(false, false)
+        } else {
+            // 2. 处理成功，手动确认
+            msg.Ack(false)
+        }
+    }
+}()
+
+// 处理消息的函数
+func processOrder(body string) error {
+    fmt.Println("处理订单:", body)
+    return nil // 返回 nil 表示成功
+}</code></pre>
+
+                <h3>NACK 与 Requeue 的区别</h3>
+                <pre><code>// Nack 和 Requeue 的区别
+
+// requeue = true
+// 消息重新放回队列，等待下一个消费者处理
+// 适用于：临时性错误（如网络抖动、数据库连接失败），可以重试
+msg.Nack(false, true)
+
+// requeue = false
+// 消息被拒绝，进入死信队列（DLX）
+// 适用于：永久性错误（如业务逻辑错误、数据不合规），需要人工处理
+msg.Nack(false, false)</code></pre>
+
+                <div class="danger-box">
+                    <p><strong>⚠️ 重要警告：</strong>如果使用 requeue=True 但没有解决根本问题，消息会一直循环，被拒绝又被放回，导致<strong>死循环</strong>！建议设置重试次数上限，超过后进入死信队列。</p>
+                </div>
+
+                <h3>消费端限流（QoS）</h3>
+                <p>通过设置 <code class="inline-code">prefetch_count</code>，限制消费者一次性预取的消息数量：</p>
+
+                <pre><code># prefetch = 1
+# 一次只取一条，处理完再取下一条
+# 适合处理时间不确定的场景，保证公平分发
+channel.basic_qos(prefetch_count=1)
+
+# prefetch = 10
+# 一次取10条，处理完再取下一批
+# 适合批量处理场景，提高吞吐量</code></pre>
+
+                <div class="info-box">
+                    <p><strong>💡 场景解释：</strong></p>
+                    <ul>
+                        <li>如果所有消息都很简单快速处理，prefetch=10 可以提高效率</li>
+                        <li>如果消息处理时间差异很大，prefetch=1 可以避免某个消费者处理慢导致其他消息积压</li>
+                    </ul>
+                </div>
+
+                <h3>确认机制完整流程图</h3>
+                <pre><code>┌─────────────┐
+│  Producer   │
+│  发送消息   │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────┐
+│   Queue     │
+│  存储消息   │
+└──────┬──────┘
+       │ 消费者获取
+       ▼
+┌─────────────┐
+│  Consumer   │
+│ 处理消息中  │
+└──────┬──────┘
+       │
+   ┌───┴───┐
+   │       │
+   ▼       ▼
+成功      失败
+   │       │
+   ▼       ▼
+ACK     NACK
+   │       │
+   │       ├── requeue=True → 放回队列 → 重新被消费
+   │       │
+   │       └── requeue=False → 进入死信队列
+   ▼
+Queue 删除消息</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 生产实践建议</div>
+                    <ul>
+                        <li><strong>重要消息必须手动 ACK</strong>，不要怕麻烦</li>
+                        <li><strong>处理失败时</strong>，根据错误类型决定是否重试</li>
+                        <li><strong>设置重试次数上限</strong>（如最多重试3次），超过后进死信队列</li>
+                        <li><strong>合理设置 prefetch</strong>：处理快设大，处理慢设小</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "消息持久化",
+                content: `<p>消息持久化是保证数据不丢失的关键，需要同时满足三个条件。</p>
+
+                <h3>为什么需要持久化？</h3>
+                <p>如果 RabbitMQ 重启了，没有持久化的消息就会丢失。就像你没有保存文档就关闭了电脑，工作成果全部白费。</p>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">💾 文档保存类比</div>
+                    <p>写一份重要的文档，你会：</p>
+                    <ul>
+                        <li>用 Word 而不是记事本（可靠软件）</li>
+                        <li>时不时按 Ctrl+S 保存（持久化）</li>
+                        <li>存在固态硬盘而不是 U 盘（可靠存储）</li>
+                    </ul>
+                    <p>消息持久化也是一样，需要"多层保护"确保数据不丢失。</p>
+                </div>
+
+                <h3>持久化三要素</h3>
+                <p><strong>注意！必须同时满足以下三个条件，消息才能在 RabbitMQ 重启后不丢失：</strong></p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>要素</th><th>设置</th><th>作用</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1. 交换机持久化</strong></td>
+                                <td>durable=True</td>
+                                <td>交换机重启后还在</td>
+                            </tr>
+                            <tr>
+                                <td><strong>2. 队列持久化</strong></td>
+                                <td>durable=True</td>
+                                <td>队列重启后还在</td>
+                            </tr>
+                            <tr>
+                                <td><strong>3. 消息持久化</strong></td>
+                                <td>deliveryMode=2</td>
+                                <td>消息体存储到磁盘</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <pre><code>// Go 完整示例：持久化配置
+
+// 1. 声明持久化的交换机
+err = ch.ExchangeDeclare(
+    "my_exchange", // 交换机名
+    "direct",       // 类型
+    true,           // durable: 持久化
+    false,          // auto-deleted
+    false,          // internal
+    false,          // no-wait
+    nil,            // arguments
+)
+
+// 2. 声明持久化的队列
+_, err = ch.QueueDeclare(
+    "my_queue", // 队列名
+    true,       // durable: 持久化
+    false,      // delete: when unused
+    false,      // exclusive
+    false,      // no-wait
+    nil,        // arguments
+)
+
+// 3. 绑定
+err = ch.QueueBind("my_queue", "my_key", "my_exchange", false, nil)
+
+// 4. 发送持久化的消息
+err = ch.PublishWithContext(context.Background(),
+    "my_exchange", // 交换机
+    "my_key",      // routing key
+    false,         // mandatory
+    false,         // immediate
+    amqp.Publishing{
+        DeliveryMode: amqp.Transient, // Transient=1, Persistent=2
+        ContentType:  "text/plain",
+        Body:         []byte("Hello"),
+    })</code></pre>
+
+                <div class="danger-box">
+                    <p><strong>⚠️ 常见错误：只设置队列持久化，忘记消息持久化！</strong></p>
+                    <p>队列 durable=true，但消息没有设置 PERSISTENT，消息还是会丢失！</p>
+                </div>
+
+                <h3>持久化级别对比</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>配置组合</th><th th>速度</th><th>安全性</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>全部不持久化</td><td>最快</td><td>重启消息全丢</td></tr>
+                            <tr><td>只持久化队列</td><td>快</td><td>消息丢失</td></tr>
+                            <tr><td>全部持久化 + 同步刷盘</td><td>慢</td><td>最安全</td></tr>
+                            <tr><td>全部持久化 + 异步刷盘</td><td>中等</td><td>可能丢失最后几秒</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>事务模式（不推荐）</h3>
+                <p>RabbitMQ 支持事务模式，但性能损耗太大，<strong>不推荐在生产环境使用</strong>：</p>
+                <pre><code># 事务模式开启
+channel.tx_select()
+channel.basicPublish(...)  // 发送消息
+channel.txCommit()          // 提交事务
+
+# 性能对比：
+# 普通模式：100,000 msg/s
+# 事务模式：1,600 msg/s  (相差 60 倍！)</code></pre>
+
+                <h3>Publisher Confirm 模式（推荐）</h3>
+                <p>这是比事务更轻量的确认机制，推荐在生产环境使用：</p>
+                <pre><code>// Go 实现 Confirm 模式
+
+// 开启 confirm 模式
+if err := ch.Confirm(false); err != nil {
+    log.Fatalf("开启 confirm 模式失败: %s", err)
+}
+
+// 设置确认回调
+confirm := ch.NotifyPublish(make(chan amqp.Confirmation, 1))
+
+// 发送消息
+err = ch.PublishWithContext(context.Background(),
+    "my_exchange", "my_key",
+    false, false,
+    amqp.Publishing{
+        DeliveryMode: amqp.Persistent,
+        ContentType:  "text/plain",
+        Body:         []byte("Hello"),
+    })
+
+// 等待确认
+res := <-confirm
+if res.Ack {
+    fmt.Println("消息发送成功")
+} else {
+    fmt.Println("消息发送失败，需要重试")
+}</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 生产环境标准配置</div>
+                    <ul>
+                        <li>交换机 durable=true</li>
+                        <li>队列 durable=true</li>
+                        <li>消息 deliveryMode=2</li>
+                        <li>生产者开启 publisher confirms 模式</li>
+                        <li>消费者使用手动 ACK</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "死信队列（DLX）",
+                content: `<p><strong>死信队列（Dead Letter Exchange，DLX）</strong>是 RabbitMQ 处理"异常包裹"的机制，非常重要。</p>
+
+                <h3>什么是死信？</h3>
+                <p>死信就是"处理不了或不需要处理"的消息，就像快递公司的"异常件"：</p>
+                <ul>
+                    <li><strong>被拒收的包裹</strong>：消费者拒绝了消息</li>
+                    <li><strong>过期的包裹</strong>：超过保质期（TTL）还没人取</li>
+                    <li><strong>仓库爆满被退回的包裹</strong>：队列满了，新消息被丢弃</li>
+                </ul>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">📦 快递异常件处理中心</div>
+                    <p>想象你网购了一件生鲜，快递送来时发现已经坏了（消息处理失败）。如果快递员直接扔掉，你永远不会知道这个问题。</p>
+                    <p>但如果快递公司有"异常件处理中心"：</p>
+                    <ul>
+                        <li>坏件被送到异常件中心</li>
+                        <li>工作人员检查原因</li>
+                        <li>如果是卖家问题，联系重新发货</li>
+                        <li>如果是买家拒收，记录在案</li>
+                    </ul>
+                    <p><strong>死信队列就是 RabbitMQ 的"异常件处理中心"</strong>。</p>
+                </div>
+
+                <h3>死信产生的原因</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>原因</th><th>说明</th><th>x-death 记录</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>rejected</strong></td>
+                                <td>消息被消费者拒绝（basicNack/basicReject），且 requeue=false</td>
+                                <td>记录原队列、原因、时间</td>
+                            </tr>
+                            <tr>
+                                <td><strong>expired</strong></td>
+                                <td>消息超过 TTL 过期</td>
+                                <td>记录 TTL 超时</td>
+                            </tr>
+                            <tr>
+                                <td><strong>maxlen</strong></td>
+                                <td>队列达到最大长度，新消息被丢弃</td>
+                                <td>记录队列满</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>死信队列工作流程</h3>
+                <pre><code>┌─────────────┐    正常消息    ┌─────────────┐   正常消费   ┌─────────────┐
+│  Producer   │──────────────▶│ Normal Queue │─────────────▶│  Consumer   │
+└─────────────┘               └─────────────┘              └─────────────┘
+                                   │
+                                   │ (变成死信)
+                                   ▼
+                          ┌─────────────────┐
+                          │ x-dead-letter-  │
+                          │ exchange (DLX)  │
+                          └─────────────────┘
+                                   │
+                                   ▼
+                          ┌─────────────────┐
+                          │  Dead Letter    │
+                          │     Queue       │
+                          └─────────────────┘
+                                   │
+                                   ▼
+                          ┌─────────────────┐
+                          │  DLX Consumer   │
+                          │  (处理异常)      │
+                          └─────────────────┘</code></pre>
+
+                <h3>配置死信队列</h3>
+                <pre><code>// Go 示例：配置死信队列
+
+// 1. 声明死信交换机和死信队列
+err = ch.ExchangeDeclare("dlx_exchange", "direct", true, false, false, false, nil)
+if err != nil {
+    log.Fatal(err)
+}
+_, err = ch.QueueDeclare("dlx_queue", true, false, false, false, nil)
+if err != nil {
+    log.Fatal(err)
+}
+err = ch.QueueBind("dlx_queue", "dlx_key", "dlx_exchange", false, nil)
+
+// 2. 在正常队列上配置死信交换机
+args := amqp.Table{
+    "x-dead-letter-exchange":    "dlx_exchange",      // 死信交换机
+    "x-dead-letter-routing-key": "dlx_key",           // 死信路由键
+}
+_, err = ch.QueueDeclare("normal_queue", true, false, false, false, args)</code></pre>
+
+                <h3>死信消息的特殊 header</h3>
+                <p>当消息变成死信后，会添加三个特殊的 header：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Header</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>x-death</td><td>数组，包含所有死信的详细信息（原因、时间、队列等）</td></tr>
+                            <tr><td>x-first-death-reason</td><td>首次变成死信的原因（rejected/expired/maxlen）</td></tr>
+                            <tr><td>x-first-death-queue</td><td>首次死信的来源队列名称</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>死信队列应用场景</h3>
+
+                <h4>场景1：订单超时未支付</h4>
+                <pre><code># 流程：
+# 1. 用户下单，发送消息到延迟队列（TTL=30分钟）
+# 2. 30分钟后消息过期，进入死信队列
+# 3. 死信消费者检查订单状态
+#    - 如果已支付：忽略
+#    - 如果未支付：取消订单，返还库存</code></pre>
+
+                <h4>场景2：消息处理失败重试</h4>
+                <pre><code># 流程：
+# 1. 消费者处理消息失败，basicNack(requeue=false)
+# 2. 消息进入死信队列
+# 3. DLX 消费者收到死信
+#    - 记录重试次数
+#    - 如果 < 3 次：重新发送回原队列（重试）
+#    - 如果 >= 3 次：进入最终死信队列，发送告警通知人工处理</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <ul>
+                        <li><strong>所有业务队列都要配置死信队列</strong>，否则异常消息会直接丢失</li>
+                        <li><strong>死信队列的消费者要做幂等处理</strong>，因为死信可能被重复投递</li>
+                        <li><strong>监控死信队列的消息数量</strong>，异常时告警（正常业务死信应该很少）</li>
+                        <li><strong>给死信队列设置 TTL</strong>，避免死信堆积</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "TTL 过期机制",
+                content: `<p><strong>TTL（Time To Live）</strong>控制消息的存活时间，是实现延迟队列的基础。</p>
+
+                <h3>什么是 TTL？</h3>
+                <p>TTL 就是消息的"保质期"，过了保质期消息就会"变质"（被删除或进入死信队列）。</p>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">🍎 超市食品类比</div>
+                    <p>想象超市里的食品：</p>
+                    <ul>
+                        <li><strong>生产日期</strong>：消息创建时间</li>
+                        <li><strong>保质期</strong>：TTL 设置的时间</li>
+                        <li><strong>过期处理</strong>：
+                            <ul>
+                                <li>方式1：超市直接扔掉（消息过期直接删除）</li>
+                                <li>方式2：放到"临期商品区"（过期进入死信队列）</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+
+                <h3>两种 TTL 设置方式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>方式</th><th>设置位置</th><th>作用范围</th><th>优先级</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>队列 TTL</strong></td>
+                                <td>x-message-ttl</td>
+                                <td>队列中所有消息</td>
+                                <td>如果消息也设置了 TTL，取较小值</td>
+                            </tr>
+                            <tr>
+                                <td><strong>消息 TTL</strong></td>
+                                <td>expiration 字段</td>
+                                <td>单条消息</td>
+                                <td>更灵活</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>队列 TTL 配置</h3>
+                <pre><code>// Go：设置队列所有消息 30 秒后过期
+args := amqp.Table{
+    "x-message-ttl": int32(30000), // 毫秒
+}
+_, err = ch.QueueDeclare("my_queue", true, false, false, false, args)</code></pre>
+
+                <h3>消息 TTL 配置</h3>
+                <pre><code>// Go：设置单条消息 30 秒后过期
+err = ch.PublishWithContext(context.Background(),
+    "my_exchange", "my_key",
+    false, false,
+    amqp.Publishing{
+        Expiration: "30000", // 毫秒，字符串类型
+        ContentType: "text/plain",
+        Body:        []byte("Hello"),
+    })</code></pre>
+
+                <h3>TTL 的特殊情况</h3>
+                <div class="info-box">
+                    <p><strong>重要规则：</strong></p>
+                    <ul>
+                        <li>消息 TTL 和队列 TTL 以<strong>较小值</strong>为准</li>
+                        <li>TTL 为 0 的消息表示<strong>立即过期</strong>：如果有消费者则立即投递，否则丢弃</li>
+                        <li>过期消息<strong>不会立即删除</strong>，而是在消费者拉取时检查（惰性删除）</li>
+                    </ul>
+                </div>
+
+                <h3>实现延迟队列</h3>
+                <p>RabbitMQ <strong>不直接支持</strong>延迟队列，需要通过 TTL + 死信队列模拟：</p>
+
+                <pre><code>┌─────────┐  下单  ┌────────────┐ TTL=30分钟 ┌────────────┐
+│  Order  │──────▶│ Delay Queue │──────────▶│ Dead Letter│
+│ Service │       └────────────┘            │   Queue    │
+└─────────┘                                  └────────────┘
+                                                    │
+                                                    ▼
+                                             ┌────────────┐
+                                             │   Check    │
+                                             │  Consumer  │
+                                             │ (订单检查) │
+                                             └────────────┘</code></pre>
+
+                <pre><code>// Go 完整示例：配置延迟队列
+
+// 1. 声明死信交换机和死信队列
+err = ch.ExchangeDeclare("dlx.exchange", "direct", true, false, false, false, nil)
+_, err = ch.QueueDeclare("dlx.queue", true, false, false, false, nil)
+err = ch.QueueBind("dlx.queue", "dlx.key", "dlx.exchange", false, nil)
+
+// 2. 声明延迟队列（30分钟TTL），绑定死信交换机
+args := amqp.Table{
+    "x-message-ttl":              int32(1800000), // 30分钟
+    "x-dead-letter-exchange":    "dlx.exchange",
+    "x-dead-letter-routing-key": "dlx.key",
+}
+_, err = ch.QueueDeclare("order.delay.queue", true, false, false, false, args)
+
+// 3. 下单时发送消息到这个队列
+// 30分钟后消息会进入死信队列，被检查订单是否已支付</code></pre>
+
+                <h3>延迟队列应用：订单超时</h3>
+                <pre><code># 订单超时处理流程：
+# 1. 用户下单（创建订单，状态=待支付）
+# 2. 发送消息到延迟队列，TTL=30分钟
+# 3. 如果用户30分钟内支付（更新订单状态=已支付）
+# 4. 30分钟后消息进入死信队列
+# 5. 死信消费者检查订单状态：
+#    - 状态=已支付：消息作废（用户已付钱，无需处理）
+#    - 状态=待支付：取消订单（超时未付），返还库存</code></pre>
+
+                <div class="warning-box">
+                    <p><strong>⚠️ 注意事项：</strong></p>
+                    <ul>
+                        <li>RabbitMQ 默认不直接支持"延迟队列"（3.8+ 有插件支持但需要安装）</li>
+                        <li>TTL + 死信队列是经典实现方式</li>
+                        <li>大量短 TTL 消息会影响性能（每条都要检查是否过期）</li>
+                        <li>延迟精度不是 100% 精确（惰性删除机制）</li>
+                    </ul>
+                </div>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 选型建议</div>
+                    <p>如果对延迟精度要求很高（如精确到秒），建议使用：</p>
+                    <ul>
+                        <li><strong>RabbitMQ 延迟插件</strong>（rabbitmq_delayed_message_exchange）</li>
+                        <li><strong>Redis ZSet</strong> 实现延迟队列</li>
+                        <li><strong>RocketMQ</strong> 原生支持延迟消息</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "虚拟主机（vhost）",
+                content: `<p><strong>vhost（Virtual Host）</strong>是 RabbitMQ 的多租户机制，可以在同一台服务器上隔离多个环境。</p>
+
+                <h3>什么是 vhost？</h3>
+                <p>vhost 是 RabbitMQ 的逻辑隔离单元，就像<strong>虚拟机和物理机</strong>的关系：</p>
+                <ul>
+                    <li>一个物理服务器可以运行多个虚拟机</li>
+                    <li>每个虚拟机有自己的操作系统、内存、硬盘</li>
+                    <li>虚拟机之间互相隔离，一个崩溃不影响其他</li>
+                </ul>
+                <p>vhost 的作用类似：</p>
+                <ul>
+                    <li>一个 RabbitMQ 实例可以有多个 vhost</li>
+                    <li>每个 vhost 有自己的交换机、队列、绑定</li>
+                    <li>每个 vhost 有自己的用户权限</li>
+                    <li>vhost 之间完全隔离</li>
+                </ul>
+
+                <div class="analogy-box">
+                    <div class="analogy-title">🏢 写字楼类比</div>
+                    <p>一座写字楼（RabbitMQ 实例）里有多个公司（vhost）：</p>
+                    <ul>
+                        <li>每个公司有自己的办公室（交换机、队列）</li>
+                        <li>每个公司有自己的员工（用户、权限）</li>
+                        <li>A 公司员工不能进入 B 公司的办公室</li>
+                        <li>一个公司倒闭不会影响其他公司</li>
+                    </ul>
+                </div>
+
+                <h3>默认 vhost</h3>
+                <p>RabbitMQ 安装后自带一个默认的 vhost，叫 <code class="inline-code">/</code>（斜杠）：</p>
+                <pre><code># 默认连接字符串
+amqp://guest:guest@localhost:5672/
+# 最后那个 / 就是 vhost</code></pre>
+
+                <h3>创建和配置 vhost</h3>
+                <pre><code># 命令行创建 vhost
+rabbitmqctl add_vhost /test_env
+rabbitmqctl add_vhost /prod_env
+
+# 列出所有 vhost
+rabbitmqctl list_vhosts
+
+# 删除 vhost
+rabbitmqctl delete_vhost /test_env</code></pre>
+
+                <h3>vhost 的使用场景</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>场景</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>开发/测试/生产环境隔离</td><td>每个环境用独立的 vhost，互不影响</td></tr>
+                            <tr><td>多客户隔离</td><td>SAAS 服务商给每个客户分配独立 vhost</td></tr>
+                            <tr><td>业务线隔离</td><td>不同业务线使用不同的 vhost</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>用户权限配置</h3>
+                <pre><code># 给用户分配 vhost 权限
+rabbitmqctl set_permissions -p /prod_env admin ".*" ".*" ".*"
+# 参数：vhost 用户 配置 写入 读取
+
+# 查看 vhost 上用户权限
+rabbitmqctl list_permissions -p /prod_env</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <ul>
+                        <li><strong>生产环境至少分离 dev、test、prod 三个 vhost</strong></li>
+                        <li><strong>每个 vhost 用不同的用户</strong>，便于权限管理</li>
+                        <li><strong>vhost 名称要有意义</strong>，如 /mshop_prod、/mshop_test</li>
+                        <li><strong>删除 vhost 前先删除其上的所有资源</strong>（队列、交换机等）</li>
+                    </ul>
+                </div>`
+            },
+            // ==================== 集群高可用篇 ====================
+            {
+                title: "RabbitMQ 集群基础",
+                content: `<p>当单机无法满足业务需求时，我们需要<strong>集群</strong>来提高可用性和容量。</p>
+
+                <h3>为什么要搭建集群？</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>目标</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>高可用</strong></td><td>某个节点挂了，其他节点继续服务</td></tr>
+                            <tr><td><strong>高可靠</strong></td><td>消息冗余备份，一台机器硬盘坏了不丢消息</td></tr>
+                            <tr><td><strong>高吞吐</strong></td><td>多节点并行处理，扛住更高并发</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>集群架构原理</h3>
+                <p>RabbitMQ 集群有以下几个重要特点：</p>
+                <ul>
+                    <li><strong>元数据共享</strong>：交换机、队列、绑定关系会同步到所有节点</li>
+                    <li><strong>消息本地存储</strong>：消息只存在创建它的节点上</li>
+                    <li><strong>消费者透明连接</strong>：消费者可以连接任意节点，获取该节点上的消息</li>
+                </ul>
+
+                <pre><code>        ┌─────────────────────────────────┐
+        │       RabbitMQ Cluster          │
+        │                                 │
+        │  ┌─────────┐  ┌─────────┐      │
+        │  │ Node A  │  │ Node B  │      │
+        │  │ Queue X │  │         │      │
+        │  │(消息在这里)│ │         │      │
+        │  └─────────┘  └─────────┘      │
+        │                                 │
+        │  ┌─────────┐                   │
+        │  │ Node C  │                   │
+        │  │ Queue Y │                   │
+        │  └─────────┘                   │
+        │        │                        │
+        └────────┼───────────────────────┘
+                 │ 元数据（队列定义、交换机、绑定）同步
+                 │ 消息本身只存在创建节点
+                 ▼
+            ┌─────────┐  ┌─────────┐  ┌─────────┐
+            │Consumer1│  │Consumer2│  │Consumer3│
+            └─────────┘  └─────────┘  └─────────┘
+                 │          │           │
+                 └──────────┼───────────┘
+                            │ 每个消费者可以连任意节点</code></pre>
+
+                <h3>普通集群 vs 镜像集群</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>类型</th><th>队列内容</th><th>高可用</th><th>性能</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>普通集群</strong></td>
+                                <td>队列只存在于一个节点</td>
+                                <td>低（节点挂了队列消息丢失）</td>
+                                <td>高</td>
+                            </tr>
+                            <tr>
+                                <td><strong>镜像集群</strong></td>
+                                <td>队列内容同步到所有节点</td>
+                                <td>高（任意节点挂了都有备份）</td>
+                                <td>中等（同步有开销）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="danger-box">
+                    <p><strong>⚠️ 重要提醒：</strong>普通集群模式下，如果队列所在节点挂了，队列就消失了，消息也会丢失！<strong>核心业务必须使用镜像集群</strong>。</p>
+                </div>
+
+                <h3>镜像集群配置</h3>
+                <pre><code># 镜像集群通过 policy 配置
+
+# 策略1：所有队列镜像到所有节点
+rabbitmqctl set_policy ha-all "^" '{"ha-mode":"all"}'
+# ha-all：所有队列
+# "^"：匹配所有队列名称（正则）
+# '{"ha-mode":"all"}'：镜像到所有节点
+
+# 策略2：只镜像到任意两个节点
+rabbitmqctl set_policy ha-two "^" '{"ha-mode":"exactly","ha-params":2}'
+
+# 策略3：自动同步新加入的节点
+rabbitmqctl set_policy ha-sync "^" '{"ha-mode":"all","ha-sync-mode":"automatic"}'</code></pre>
+
+                <h3>仲裁队列（Quorum Queue）</h3>
+                <p>RabbitMQ 3.8+ 引入了<strong>仲裁队列</strong>，是更现代的高可用方案：</p>
+                <ul>
+                    <li>基于 Raft 共识算法</li>
+                    <li>默认 5 副本（可配置）</li>
+                    <li>比镜像集群更可靠</li>
+                    <li>支持更多特性（如消息顺序保证）</li>
+                </ul>
+                <pre><code># 声明仲裁队列
+channel.queueDeclare("quorum.queue",
+    new QueueProperties.Builder()
+        .durable()
+        .quorum()  // 启用仲裁队列
+        .build());</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 生产环境建议</div>
+                    <ul>
+                        <li><strong>节点数量</strong>：建议 3 个或以上（奇数个，利于选举）</li>
+                        <li><strong>节点分布</strong>：在不同可用区（AZ），防机房故障</li>
+                        <li><strong>核心业务队列</strong>：使用镜像集群或仲裁队列</li>
+                        <li><strong>队列数量控制</strong>：队列太多会影响内存使用</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "集群管理与运维",
+                content: `<p>集群搭建好后，日常管理和运维也很重要。</p>
+
+                <h3>常用管理命令</h3>
+                <pre><code># 查看集群状态
+rabbitmqctl cluster_status
+
+# 查看队列
+rabbitmqctl list_queues
+
+# 查看交换机
+rabbitmqctl list_exchanges
+
+# 查看消费者
+rabbitmqctl list_consumers
+
+# 查看连接
+rabbitmqctl list_connections</code></pre>
+
+                <h3>用户管理</h3>
+                <pre><code># 创建用户
+rabbitmqctl add_user admin your_password
+
+# 设置用户标签（管理员）
+rabbitmqctl set_user_tags admin administrator
+
+# 设置权限
+rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+
+# 删除用户
+rabbitmqctl delete_user username
+
+# 修改密码
+rabbitmqctl change_password username new_password</code></pre>
+
+                <h3>插件管理</h3>
+                <pre><code># 查看已安装插件
+rabbitmq-plugins list
+
+# 启用插件
+rabbitmq-plugins enable rabbitmq_management   # 管理界面
+rabbitmq-plugins enable rabbitmq_tracing       # 追踪插件
+rabbitmq-plugins enable rabbitmq_shovel       # 跨集群复制
+
+# 禁用插件
+rabbitmq-plugins disable plugin_name</code></pre>
+
+                <h3>内存和磁盘监控</h3>
+                <pre><code># 查看内存使用
+rabbitmqctl status | grep memory
+
+# 查看磁盘空间
+rabbitmqctl status | grep disk
+
+# 设置内存告警阈值
+rabbitmqctl set_vm_memory_high_watermark 0.4  # 内存使用 40% 时告警
+
+# 设置磁盘告警阈值
+rabbitmqctl set_disk_free_limit 50GB  # 磁盘空间小于 50GB 时告警</code></pre>
+
+                <h3>日常运维检查清单</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>检查项</th><th>指标</th><th>告警阈值</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>内存使用</td><td>RabbitMQ 进程内存</td><td>> 70%</td></tr>
+                            <tr><td>磁盘空间</td><td>可用磁盘空间</td><td>< 50GB</td></tr>
+                            <tr><td>队列深度</td><td>单队列消息数</td><td>> 10000</td></tr>
+                            <tr><td>连接数</td><td>当前连接数</td><td>> 5000</td></tr>
+                            <tr><td>消费者数量</td><td>队列消费者数</td><td>= 0（异常）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Federation 跨集群同步</h3>
+                <p>Federation 插件允许跨 RabbitMQ 集群异步转发消息，适合异地多机房：</p>
+                <pre><code># 启用 Federation 插件
+rabbitmq-plugins enable rabbitmq_federation
+rabbitmq-plugins enable rabbitmq_federation_management
+
+# 配置 Federation（图形界面或命令行）
+# 可以在不同机房的集群间同步队列消息</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 运维建议</div>
+                    <ul>
+                        <li><strong>监控是必须的</strong>：使用 Prometheus + Grafana 或自带 Management UI</li>
+                        <li><strong>设置告警</strong>：队列堆积、内存过高、磁盘空间不足</li>
+                        <li><strong>定期巡检</strong>：检查日志、清理过期队列、重启不健康节点</li>
+                        <li><strong>容量规划</strong>：提前扩容，避免流量高峰被打垮</li>
+                    </ul>
+                </div>`
+            },
+            // ==================== 高级特性篇 ====================
+            {
+                title: "RabbitMQ 与 Kafka 的区别",
+                content: `<p>面试中经常被问到 RabbitMQ 和 Kafka 的区别，这一章详细对比。</p>
+
+                <h3>核心区别</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>RabbitMQ</th><th>Kafka</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>协议</strong></td><td>AMQP，多功能协议</td><td>自定义协议， binary</td></tr>
+                            <tr><td><strong>消息模型</strong></td><td>Exchange + Queue</td><td>Topic + Partition</td></tr>
+                            <tr><td><strong>消费模式</strong></td><td>Push（Server 推送）</td><td>Pull（Consumer 拉取）</td></tr>
+                            <tr><td><strong>消息顺序</strong></td><td>单队列内有序</td><td>分区内部有序</td></tr>
+                            <tr><td><strong>吞吐量</strong></td><td>万级/秒</td><td>百万级/秒</td></tr>
+                            <tr><td><strong>延迟</strong></td><td>微秒级（最低）</td><td>毫秒级</td></tr>
+                            <tr><td><strong>消息持久化</strong></td><td>基于队列，支持TTL</td><td>基于日志，追加写入</td></tr>
+                            <tr><td><strong>消息回溯</strong></td><td>不支持</td><td>支持（从 offset 重新消费）</td></tr>
+                            <tr><td><strong>多消费者</strong></td><td>每个消息只被一个消费者消费</td><td>每个消息可被所有消费者消费</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>架构对比</h3>
+
+                <h4>RabbitMQ 架构</h4>
+                <pre><code>                    ┌─────────────┐
+Producer ──────▶│  Exchange   │
+                └──────┬──────┘
+                       │ 根据 routing key + binding 路由
+              ┌────────┴────────┐
+              ▼                 ▼
+        ┌──────────┐      ┌──────────┐
+        │  Queue   │      │  Queue   │
+        │ (存储)   │      │ (存储)   │
+        └────┬─────┘      └────┬─────┘
+             │                │
+             ▼                ▼
+        ┌──────────┐      ┌──────────┐
+        │Consumer A│      │Consumer B│
+        └──────────┘      └──────────┘
+        消息被消费后删除    消息被消费后删除</code></pre>
+
+                <h4>Kafka 架构</h4>
+                <pre><code>                    ┌───────────────────────────────────┐
+                    │           Topic (订单事件)              │
+                    │  ┌─────────┐  ┌─────────┐  ┌─────────┐ │
+Producer ──────▶│  │Partiton0 │  │Partiton1 │  │Partiton2 │ │
+                    │  └────┬────┘  └────┬────┘  └────┬────┘ │
+                    └───────┼──────────┼──────────┼───────┘
+                            │          │          │
+              ┌─────────────┼──────────┼──────────┼─────────────┐
+              ▼            ▼          ▼          ▼             ▼
+        ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
+        │Consumer G│ │Consumer H│ │Consumer I│ │Consumer J│ │Consumer K│
+        └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘
+        所有消费者可以消费同一消息（发布-订阅模式）</code></pre>
+
+                <h3>选型场景</h3>
+
+                <div class="comparison-card">
+                    <div class="comparison-item">
+                        <h4>选 RabbitMQ 的场景</h4>
+                        <ul>
+                            <li>可靠性要求高的业务消息</li>
+                            <li>需要复杂路由规则</li>
+                            <li>需要消息确认、重试机制</li>
+                            <li>需要延迟消息</li>
+                            <li>低延迟要求的场景</li>
+                        </ul>
+                    </div>
+                    <div class="comparison-item">
+                        <h4>选 Kafka 的场景</h4>
+                        <ul>
+                            <li>日志收集、大数据场景</li>
+                            <li>需要消息回溯重新消费</li>
+                            <li>极高吞吐量要求</li>
+                            <li>需要消息审计、追溯</li>
+                            <li>流处理（Kafka Streams）</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>💡 一句话总结：</strong></p>
+                    <p><strong>RabbitMQ</strong> = 业务消息队列，功能丰富，可靠性高</p>
+                    <p><strong>Kafka</strong> = 日志/事件流处理系统，吞吐量大，支持回溯</p>
+                </div>`
+            },
+            {
+                title: "常见问题与解决方案",
+                content: `<p>这一章总结 RabbitMQ 使用中的常见问题和解决方案。</p>
+
+                <h3>问题1：消息丢失</h3>
+                <div class="danger-box">
+                    <p><strong>问题描述：</strong>消息发出去了，但消费者没收到</p>
+                </div>
+                <p><strong>排查步骤：</strong></p>
+                <ul>
+                    <li>生产者是否开启了 confirm 模式？消息真的发送到 RabbitMQ 了吗？</li>
+                    <li>交换机、队列是否 durable=true？RabbitMQ 重启后会丢失吗？</li>
+                    <li>消息是否设置了持久化（deliveryMode=2）？</li>
+                    <li>消费者是否使用手动 ACK？处理成功后才确认了吗？</li>
+                </ul>
+                <pre><code># 解决方案：保证消息不丢失的三连环
+# 1. 生产者 → Broker：开启 publisher confirms
+# 2. Broker 端：交换机、队列、消息都要持久化
+# 3. Broker → 消费者：使用手动 ACK</code></pre>
+
+                <h3>问题2：消息重复消费</h3>
+                <div class="warning-box">
+                    <p><strong>问题描述：</strong>同一条消息被消费多次</p>
+                </div>
+                <p><strong>原因分析：</strong></p>
+                <ul>
+                    <li>消费者 ACK 失败，消息被重新投递</li>
+                    <li>生产者重试发送，导致重复消息</li>
+                    <li>集群镜像同步延迟</li>
+                </ul>
+                <pre><code># 解决方案：消费端做幂等处理
+# 1. 数据库唯一索引
+# 2. Redis 去重
+# 3. 分布式锁
+if (redis.setIfAbsent("processed:" + msgId, "1", 24h)) {
+    // 首次处理
+    processMessage(message);
+} else {
+    // 重复消息，跳过
+    log.warn("重复消息：{}", msgId);
+}</code></pre>
+
+                <h3>问题3：消息积压</h3>
+                <div class="warning-box">
+                    <p><strong>问题描述：</strong>队列消息越来越多，消费不过来</p>
+                </div>
+                <p><strong>原因分析：</strong></p>
+                <ul>
+                    <li>消费者挂了或处理速度慢</li>
+                    <li>消费者数量不足</li>
+                    <li>下游系统故障，无法处理</li>
+                </ul>
+                <pre><code># 解决方案：
+# 1. 增加消费者数量（并发消费）
+# 2. 提高消费者处理能力（优化代码、批量处理）
+# 3. 设置消息 TTL 过期
+# 4. 设置队列最大长度（x-max-length）
+# 5. 限流保护下游系统</code></pre>
+
+                <h3>问题4：消息顺序错乱</h3>
+                <div class="warning-box">
+                    <p><strong>问题描述：</strong>消息处理顺序和发送顺序不一致</p>
+                </div>
+                <p><strong>原因分析：</strong></p>
+                <ul>
+                    <li>多消费者并行处理</li>
+                    <li>消息 retry 重试导致乱序</li>
+                    <li>交换机路由到不同队列</li>
+                </ul>
+                <pre><code># 解决方案：
+# 1. 单队列 + 单消费者（保证顺序）
+# 2. 使用消息优先级（紧急消息插队）
+# 3. 消息添加序列号，消费端校验顺序
+# 4. 关键操作加分布式锁</code></pre>
+
+                <h3>问题5：消费者突然收不到消息</h3>
+                <div class="warning-box">
+                    <p><strong>问题描述：</strong>之前正常的消费者突然收不到消息了</p>
+                </div>
+                <p><strong>排查步骤：</strong></p>
+                <ul>
+                    <li>消费者连接是否断开？（网络问题、心跳超时）</li>
+                    <li>队列是否设置了 autoDelete？最后一个消费者取消订阅后队列被删除了？</li>
+                    <li>队列是否设置了 exclusive？连接断开了？</li>
+                    <li>内存是否不足？RabbitMQ 触发内存告警后会停止拉取消息？</li>
+                </ul>
+
+                <h3>问题6：RabbitMQ 内存告警</h3>
+                <pre><code># 原因：
+# 1. 队列堆积太多消息
+# 2. 消息太大
+# 3. 插件或客户端连接占用过多
+
+# 解决方案：
+# 1. 清理积压消息
+rabbitmqctl purge_queue queue_name
+
+# 2. 设置内存告警阈值
+rabbitmqctl set_vm_memory_high_watermark 0.4
+
+# 3. 检查是否有内存泄漏</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 预防为主</div>
+                    <ul>
+                        <li>消息一定要持久化 + 手动 ACK</li>
+                        <li>消费端必须做幂等处理</li>
+                        <li>配置监控告警，提前发现问题</li>
+                        <li>核心队列配置镜像集群</li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "RabbitMQ 核心特性与内存布局",
+                content: `<p>RabbitMQ 实现了 AMQP 0-9-1 协议，提供了丰富的消息队列特性。本章深入剖析其核心架构和内存布局。</p>
+                <div class="info-box">
+                    <p><strong>💡 协议理解：</strong>AMQP（Advanced Message Queuing Protocol）是一个面向消息中间件的开放协议，定义了消息格式、交互流程和可靠性保证机制。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">RabbitMQ 核心特性</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特性</th><th>说明</th><th>应用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>消息持久化</td><td>队列和消息可设置 durable，存储到磁盘</td><td>重要消息不丢失</td></tr>
+                            <tr><td>消息确认</td><td>支持手动 ACK，消息消费后才删除</td><td>确保消息处理完成</td></tr>
+                            <tr><td>死信队列 DLX</td><td>消息被拒绝/超时时进入 DLX</td><td>异常消息处理</td></tr>
+                            <tr><td>延迟队列</td><td>消息可设置延迟时间再投递</td><td>订单超时、定时任务</td></tr>
+                            <tr><td>优先级队列</td><td>消息可设置优先级，高优先级先消费</td><td>VIP 用户优先</td></tr>
+                            <tr><td>虚拟主机 vhost</td><td>逻辑隔离的不同运行环境</td><td>多租户/环境隔离</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：RabbitMQ 队列结构</div>
+                    <p>RabbitMQ 的队列内部由多个部分组成，每个部分都有特定功能：</p>
+                    <div class="memory-layout">
+                        <pre><code>RabbitMQ Queue 内存布局:
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         Queue Structure                          │
+├─────────────────────────────────────────────────────────────────┤
+│  Queue Header (队列头):                                          │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ head ----─┐                        tail ----─┐              ││
+│  │   │       │                        │        │              ││
+│  │   ▼       │                        ▼        │              ││
+│  │ [msg1] [msg2] [msg3] [msg4] [msg5] ...                   ││
+│  │   │                                               │        ││
+│  │   └───────────────────┬───────────────────────────┘        ││
+│  │                       ▼                                     ││
+│  │               RabbitMQ 用链表或数组实现                     ││
+│  │               消息按入队顺序存储                            ││
+│  └─────────────────────────────────────────────────────────────┘│
+├─────────────────────────────────────────────────────────────────┤
+│  消息属性 (Message Properties):                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ delivery_mode: 1(瞬态) / 2(持久化)                          ││
+│  │ priority: 0-9 优先级                                        ││
+│  │ headers: 自定义头部                                        ││
+│  │ expiration: TTL，消息过期时间                               ││
+│  │ message_id: 消息唯一标识                                    ││
+│  │ timestamp: 消息时间戳                                       ││
+│  └─────────────────────────────────────────────────────────────┘│
+├─────────────────────────────────────────────────────────────────┤
+│  Consumer 列表:                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ consumer_tag_1 → callback_1  (channel1)                    ││
+│  │ consumer_tag_2 → callback_2  (channel2)                    ││
+│  │ consumer_tag_3 → callback_3  (channel3)                    ││
+│  └─────────────────────────────────────────────────────────────┘│
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">Exchange 路由机制</h3>
+                <p>Exchange 是消息路由的核心，根据 binding key 和 routing key 的匹配规则将消息分发到队列。</p>
+                <div class="memory-layout">
+                    <pre><code>Exchange 路由类型:
+
+┌──────────────────────────────────────────────────────────────────┐
+│                      Exchange 路由示意图                           │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  ┌─────────┐    direct    ┌───────┐                              │
+│  │ direct  │ ────────────▶│ Q1    │  binding: "order.created"    │
+│  └─────────┘              └───────┘                              │
+│      │                                                            │
+│      │ topic                                                    │
+│      ▼                                                            │
+│  ┌─────────┐    wildcard    ┌───────┐                            │
+│  │ topic   │ ──────────────▶│ Q2    │  binding: "order.*"        │
+│  └─────────┘               └───────┘                             │
+│      │                                                            │
+│      │ fanout                                                     │
+│      ▼                                                            │
+│  ┌─────────┐    broadcast   ┌───────┐  ┌───────┐                  │
+│  │ fanout  │ ──────────────▶│ Q3    │  │ Q4    │                  │
+│  └─────────┘               └───────┘  └───────┘                  │
+│      │                                                            │
+│      │ headers (匹配 headers属性)                                 │
+│      ▼                                                            │
+│  ┌─────────┐                ┌───────┐                             │
+│  │ headers │ ──────────────▶│ Q5    │  x-match: all/any          │
+│  └─────────┘                └───────┘                             │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘</code></pre>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 路由规则速记</div>
+                    <p><strong>direct</strong>：精确匹配，routing key = binding key<br>
+                    <strong>topic</strong>：通配符匹配，* 匹配一个词，# 匹配零个或多个词<br>
+                    <strong>fanout</strong>：广播，忽略 routing key，发送到所有绑定队列<br>
+                    <strong>headers</strong>：根据 header 属性匹配，x-match=all(全匹配)/any(任一匹配)</p>
+                </div>`
+            },
+            {
+                title: "RabbitMQ 集群与高可用设计",
+                content: `<p>RabbitMQ 支持多种集群模式，从普通集群到镜像集群，可以满足不同可用性级别的需求。</p>
+                <div class="info-box">
+                    <p><strong>💡 高可用重要性：</strong>消息队列通常是系统核心组件，一旦宕机会导致整个业务流程中断。合理的集群部署是生产环境必须的。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">普通集群 vs 镜像集群</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>特点</th><th>可用性</th><th>适用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>普通集群</td><td>队列只在一个节点，元数据同步到其他节点</td><td>一般</td><td>跨机房部署、水平扩展</td></tr>
+                            <tr><td>镜像集群</td><td>队列内容同步到所有节点</td><td>高</td><td>高可用、数据不丢失</td></tr>
+                            <tr><td>仲裁队列 Quorum</td><td>基于 Raft 协议的复制队列</td><td>最高</td><td>RabbitMQ 3.8+，新项目推荐</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：镜像队列同步机制</div>
+                    <p>镜像队列采用主从复制模式，保证数据在多个节点上的一致性：</p>
+                    <div class="memory-layout">
+                        <pre><code>镜像队列同步流程:
+
+                         ┌─────────────────────────────────────┐
+                         │           RabbitMQ Cluster           │
+                         │                                      │
+                         │   ┌─────────┐  ┌─────────┐          │
+                         │   │ Node A  │  │ Node B  │          │
+                         │   │ (Master)│  │(Slave 1)│          │
+                         │   │  主节点  │  │ 从节点1  │          │
+                         │   └────┬────┘  └────┬────┘          │
+                         │        │            │               │
+                         │        │   同步复制   │               │
+                         │        │◀───────────│               │
+                         │        │            │               │
+                         │        │            ▼               │
+                         │        │     ┌─────────┐            │
+                         │        │     │ Node C  │            │
+                         │        │     │(Slave 2)│            │
+                         │        │     │ 从节点2  │            │
+                         │        │     └─────────┘            │
+                         │        │            │               │
+                         │        │   同步复制   │               │
+                         │        │◀───────────│               │
+                         │        ▼            │               │
+                         │   ┌─────────┐       │               │
+                         │   │ Queue   │       │               │
+                         │   │ ha-two  │       │               │
+                         │   └─────────┘       │               │
+                         │                                      │
+                         └─────────────────────────────────────┘
+
+同步时机：
+1. 新 slave 加入时全量同步
+2. 运行时增量同步（只同步变化的部分）
+3. Master 宕机时 slave 选举新 Master</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">仲裁队列 Quorum Queue</h3>
+                <p>Quorum Queue 是 RabbitMQ 3.8 引入的新特性，基于 Raft 共识算法实现更强的一致性保证：</p>
+                <pre><code># 声明仲裁队列
+rabbitmqadmin declare queue name=my-quorum durable=true \
+    arguments='{"x-queue-type": "quorum"}'
+
+# 队列参数对比
+普通镜像队列:
+- 异步复制
+- Master 宕机可能导致小部分消息丢失
+- 依赖 RabbitMQ 自动选举
+
+仲裁队列:
+- 同步复制，写入 majority 节点才返回确认
+- 任何节点宕机都不影响可用性
+- 自动选举，无单点故障</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 生产环境推荐配置</div>
+                    <p>1. <strong>使用 Quorum 队列</strong>：新项目或 RabbitMQ 3.8+ 环境首选<br>
+                    2. <strong>最少 3 节点</strong>：形成多数派，保证选举正常进行<br>
+                    3. <strong>跨机房部署</strong>：节点分布在不同机房，抵抗单机房故障<br>
+                    4. <strong>磁盘告警</strong>：设置磁盘低水位告警，避免队列阻塞</p>
+                </div>`
+            },
+            {
+                title: "面试核心问题汇总",
+                content: `<p>RabbitMQ 是面试的高频考点，这一章汇总最常问的核心问题。</p>
+
+                <h3>Q1：RabbitMQ 如何保证消息不丢失？</h3>
+                <p>这是一个经典的"三连环"问题，必须从三个方面说明：</p>
+                <pre><code>// 答案要点：
+// 1. 生产者 → Broker（发送方确认）
+//    - 开启 publisher confirms
+//    - 收到 Broker 确认后再发下一条
+//    - 配置 mandatory=true，路由不到队列时回调
+
+// 2. Broker 端（持久化）
+//    - 交换机 durable=true
+//    - 队列 durable=true
+//    - 消息 deliveryMode=2
+
+// 3. Broker → 消费者（消费方确认）
+//    - 手动 ACK
+//    - 处理成功后再确认
+//    - 处理失败 basicNack(requeue=false) 进入死信队列</code></pre>
+
+                <h3>Q2：如何实现延迟队列？</h3>
+                <pre><code>// RabbitMQ 不直接支持延迟队列，通过 TTL + 死信队列模拟：
+// 1. 创建一个 TTL 队列，设置 x-message-ttl
+// 2. 消息过期后进入死信交换机
+// 3. 死信队列的消费者处理延迟任务
+
+// 缺点：延迟精度不是 100% 精确，且会占用队列资源
+// 更好的方案：RabbitMQ 3.8+ 延迟插件</code></pre>
+
+                <h3>Q3：多个消费者如何保证消息不重复消费？</h3>
+                <p>核心是<strong>幂等性</strong>保证：</p>
+                <pre><code>// 方法1：数据库唯一索引
+INSERT INTO order_log (msg_id, ...) VALUES (?, ...)
+ON DUPLICATE KEY UPDATE ...
+
+// 方法2：Redis 去重
+if (redis.setIfAbsent("processed:" + msgId, "1", 24h)) {
+    processMessage(message);
+}
+
+// 方法3：分布式锁
+if (redis.lock("process:" + msgId)) {
+    processMessage(message);
+    redis.unlock("process:" + msgId);
+}</code></pre>
+
+                <h3>Q4：RabbitMQ 和 Kafka 的区别？</h3>
+                <pre><code>// 回答要点：
+// 1. 协议：AMQP vs 自定义协议
+// 2. 消息模型：Exchange+Queue vs Topic+Partition
+// 3. 吞吐量：万级 vs 百万级
+// 4. 延迟：微秒级 vs 毫秒级
+// 5. 适用场景：业务消息 vs 日志/大数据
+
+// 选型建议：
+// - 可靠性要求高的业务 → RabbitMQ
+// - 日志、大数据、流处理 → Kafka</code></pre>
+
+                <h3>Q5：如何避免消息积压？</h3>
+                <pre><code>// 预防措施：
+// 1. 提高消费能力：增加消费者、使用批量处理
+// 2. 限流保护：在源头限流
+// 3. 设置 TTL：过期消息自动清理
+// 4. 死信队列：失败消息不阻塞正常消息
+// 5. 监控告警：提前发现问题
+
+// 紧急处理：
+// 1. 先扩容消费者
+// 2. 临时关闭某些非核心消费
+// 3. 将积压消息转移或清空</code></pre>
+
+                <h3>Q6：你们项目是怎么用的 MQ？</h3>
+                <p>加分回答要包含：</p>
+                <ul>
+                    <li>具体业务场景（如订单、积分、短信）</li>
+                    <li>为什么用 MQ 而不是同步调用</li>
+                    <li>遇到了什么问题，怎么解决的</li>
+                    <li>生产环境的配置（集群、监控）</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试加分项</div>
+                    <ul>
+                        <li><strong>能画图解释消息流转</strong>：画出示意图</li>
+                        <li><strong>能说出身产环境踩过的坑</strong>：如消息积压、死信增多</li>
+                        <li><strong>能对比不同 MQ 的选型利弊</strong></li>
+                        <li><strong>有实际的性能调优经验</strong></li>
+                    </ul>
+                </div>`
+            },
+            {
+                title: "最佳实践总结",
+                content: `<p>最后一章，总结 RabbitMQ 使用的最佳实践。</p>
+
+                <h3>生产者最佳实践</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>实践</th><th>说明</th><th>原因</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>开启 publisher confirms</td><td>确认消息发送成功</td><td>知道消息是否真正到达 Broker</td></tr>
+                            <tr><td>消息持久化</td><td>deliveryMode=2</td><td>防止 RabbitMQ 重启后消息丢失</td></tr>
+                            <tr><td>设置消息 ID</td><td>每个消息有唯一 ID</td><td>便于追踪和问题排查</td></tr>
+                            <tr><td>异常处理</td><td>发送失败要重试或记录</td><td>不能静默丢失重要消息</td></tr>
+                            <tr><td>使用 JSON 序列化</td><td>便于调试和跨语言</td><td>调试友好，跨服务调用</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>消费者最佳实践</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>实践</th><th>说明</th><th>原因</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>手动 ACK</td><td>处理成功后再确认</td><td>确保消息被正确处理后再删除</td></tr>
+                            <tr><td>幂等处理</td><td>消费端防止重复消费</td><td>MQ 可能重复投递消息</td></tr>
+                            <tr><td>幂等处理</td><td>消费端防止重复消费</td><td>MQ 可能重复投递消息</td></tr>
+                            <tr><td>合理并发数</td><td>根据下游能力调整</td><td>太快可能打垮下游，太慢影响吞吐</td></tr>
+                            <tr><td>异常日志记录</td><td>记录详细的错误信息</td><td>便于排查问题</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>队列设计最佳实践</h3>
+                <pre><code>// 1. 队列命名规范
+good:  order.created.queue, stock.decrease.queue
+bad:   queue1, orderQueue
+
+// 2. 所有队列都要配置
+- durable=true（持久化）
+- x-dead-letter-exchange（死信交换机）
+- 合理的 TTL
+
+// 3. 监控队列
+- 队列消息数量
+- 消费者数量
+- 死信数量</code></pre>
+
+                <h3>集群部署最佳实践</h3>
+                <pre><code>// 1. 节点数量：3 个或以上（奇数个）
+// 2. 节点分布：不同可用区（AZ）
+// 3. 核心队列：镜像集群或仲裁队列
+// 4. 监控告警：
+   - 队列堆积
+   - 内存使用
+   - 磁盘空间
+   - 死信数量</code></pre>
+
+                <h3>RabbitMQ 配置清单</h3>
+                <pre><code># 生产环境必须配置：
+spring:
+  rabbitmq:
+    host: \${RABBITMQ_HOST:localhost}
+    port: \${RABBITMQ_PORT:5672}
+    username: \${RABBITMQ_USERNAME:admin}
+    password: \${RABBITMQ_PASSWORD:admin}
+    virtual-host: /prod
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        retry:
+          enabled: true
+          max-attempts: 3</code></pre>
+
+                <h3>学习路径建议</h3>
+                <pre><code>第一阶段：入门（1-2天）
+├── 理解 MQ 的作用和好处
+├── 会安装和使用 Docker 运行 RabbitMQ
+├── 学会四种交换机类型
+└── 能用管理界面查看队列、交换机
+
+第二阶段：基础（3-5天）
+├── 掌握消息确认机制
+├── 理解持久化原理
+├── 会配置死信队列
+├── 能用 Spring Boot 发送和消费消息
+└── 理解 TTL 机制
+
+第三阶段：进阶（1周）
+├── 理解集群原理
+├── 会配置镜像集群
+├── 能处理常见问题（消息丢失、重复消费）
+└── 掌握幂等处理方法
+
+第四阶段：深入（持续）
+├── 阅读官方文档
+├── 研究源码
+├── 性能调优经验
+└── 对比其他 MQ（Kafka、RocketMQ）</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最后的建议</div>
+                    <p><strong>动手实践最重要！</strong></p>
+                    <ul>
+                        <li>不要只看教程，要自己搭环境测试</li>
+                        <li>模拟各种故障场景（消费者挂了、网络断了）</li>
+                        <li>阅读 RabbitMQ 官方文档</li>
+                        <li>研究优秀开源项目的 MQ 使用方式</li>
+                    </ul>
+                    <p>RabbitMQ 是可靠性要求高的业务系统的首选消息队列，值得深入学习！</p>
+                </div>`
+            }
+        ];
+
+        let currentChapter = 0;
+
+        function renderChapter(index) {
+            const chapter = chapters[index];
+            document.getElementById('chapterNumber').textContent = index + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('currentChapter').textContent = index + 1;
+            document.getElementById('progressBar').style.width =
+                ((index + 1) / chapters.length * 100) + '%';
+
+            // Update buttons
+            document.getElementById('prevChapter').disabled = index === 0;
+            document.getElementById('footerPrev').disabled = index === 0;
+            document.getElementById('nextChapter').disabled = index === chapters.length - 1;
+            document.getElementById('footerNext').disabled = index === chapters.length - 1;
+
+            // Update dropdown active state
+            document.querySelectorAll('.chapter-index-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapter + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapter = newIndex;
+                renderChapter(currentChapter);
+            }
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+
+            if (dropdown.classList.contains('show')) {
+                renderChapterIndex();
+            }
+        }
+
+        function renderChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, i) => '<div class="chapter-index-item ' + (i === currentChapter ? 'active' : '') + '" onclick="goToChapter(' + i + ')"><span class="idx">' + (i + 1) + '</span><span>' + ch.title + '</span></div>').join('');
+        }
+
+        function goToChapter(index) {
+            currentChapter = index;
+            renderChapter(currentChapter);
+            document.getElementById('chapterIndexDropdown').classList.remove('show');
+            document.getElementById('chapterIndexBtn').classList.remove('open');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                navigateChapter(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                navigateChapter(-1);
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        // Initialize
+        document.getElementById('totalChapters').textContent = chapters.length;
+        renderChapter(0);
+    </script>
+</body>
+</html>

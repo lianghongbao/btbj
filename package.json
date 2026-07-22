@@ -1,0 +1,9 @@
+{
+  "name": "biantubiji",
+  "version": "1.0.0",
+  "private": true,
+  "description": "编图笔记 — 个人技术知识库",
+  "scripts": {
+    "dev": "npx serve . -p 3000 --no-clipboard"
+  }
+}

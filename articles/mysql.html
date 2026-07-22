@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL 高频面试题精讲 - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 56px 24px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .mysql-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(255, 165, 0, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD700;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            color: #8B4513;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            color: #8B4513;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .learning-medal { display: none; }
+            .module-stats { gap: 24px; }
+            .stat-item::after { display: none; }
+            .module-title { font-size: 1.8rem; }
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .chapter-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+.flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+            overflow-x: auto;
+        }
+
+        .flow-diagram pre {
+            background: #F8F9FA;
+            color: var(--text-primary);
+            padding: 0;
+            margin: 0;
+            border-radius: 0;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            border: none;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid #E5E7EB;
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .code-tabs {
+            margin: 16px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #E5E7EB;
+        }
+
+        .code-tabs-header {
+            display: flex;
+            background: #F8F9FA;
+            border-bottom: 1px solid #E5E7EB;
+            padding: 0 8px;
+        }
+
+        .code-tab-btn {
+            padding: 10px 18px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            transition: color var(--transition-fast);
+            font-family: inherit;
+        }
+
+        .code-tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .code-tab-btn.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .code-tab-btn.active::after {
+            content: '';
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: -1px;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .code-tab-content {
+            display: none;
+        }
+
+        .code-tab-content.active {
+            display: block;
+        }
+
+        .code-tab-content pre {
+            margin: 0;
+            border-radius: 0;
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="mysql-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-6h2v2h-2zm0-8h2v6h-2z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">MySQL</div>
+                    <div class="medal-number">13</div>
+                    <div class="medal-text">章节</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                MySQL
+            </div>
+            <h1 class="module-title">MySQL 高频面试题精讲</h1>
+            <p class="module-subtitle">架构 · 存储引擎 · 索引 · 事务 · 锁机制 · 日志系统 · MVCC · SQL 优化</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">48</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">15</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">50</div>
+                    <div class="stat-label">高频题</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">15</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">基础概念</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · MySQL 系列</p>
+    </footer>
+
+    <script>
+        // 引入 Mermaid 渲染器（本地,避免 CSP 拦截外链 CDN）
+        (function() {
+            var s = document.createElement('script');
+            s.src = '../js/mermaid.min.js';
+            s.onload = function() {
+                window.mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+                window.__mermaidReady = true;
+                // 首次加载也跑一次
+                if (typeof window.__rerenderMermaid === 'function') window.__rerenderMermaid();
+            };
+            document.head.appendChild(s);
+        })();
+        const chapters = [
+            {
+                title: "基础概念",
+                content: `<p><strong>MySQL 逻辑架构</strong>采用分层架构，从上到下分为四层：</p>
+                <ul>
+                    <li><strong>客户端层</strong>：JDBC、ODBC 等驱动，负责连接和发送 SQL 语句</li>
+                    <li><strong>连接层</strong>：处理客户端连接、认证和安全管理</li>
+                    <li><strong>服务层</strong>：SQL 接口、解析器、优化器、所有内置函数（MySQL 的大脑）</li>
+                    <li><strong>引擎层</strong>：负责数据的存储和读取（InnoDB/MyISAM）</li>
+                    <li><strong>存储层</strong>：数据最终保存在磁盘上</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>MySQL 就像一个大型图书馆。客户端层是你（借书的人），连接层是图书馆的大门和警卫（验证你的身份），服务层是图书管理员（理解你的需求，找到最佳找书路线），引擎层是书架和书籍的实际摆放方式，存储层是仓库里的书架。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">SQL 执行流程</h3>
+                <p>一条 SQL 从客户端发送到 MySQL 后，经历以下步骤：</p>
+                <ol style="margin: 12px 0; padding-left: 20px;">
+                    <li><strong>连接器</strong>：验证身份和权限</li>
+                    <li><strong>分析器</strong>：词法分析和语法分析，生成解析树</li>
+                    <li><strong>优化器</strong>：选择最优执行计划（如选择哪个索引，表连接顺序）</li>
+                    <li><strong>执行器</strong>：调用存储引擎 API 逐行读取数据</li>
+                    <li><strong>返回结果</strong>给客户端</li>
+                </ol>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 关键点</div>
+                    <p>MySQL 8.0 已经移除了查询缓存功能，因为在高并发更新场景下，缓存失效频率太高，反而成了性能瓶颈。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">MySQL 主要特点</h3>
+                <ul>
+                    <li><strong>开源免费</strong>：社区版完全免费，企业版收费但提供更多技术支持</li>
+                    <li><strong>跨平台</strong>：支持 Windows、Linux、macOS 等几乎所有主流操作系统</li>
+                    <li><strong>高性能</strong>：单表可支持上千万条数据，配合索引和优化，查询速度可达毫秒级</li>
+                    <li><strong>存储引擎可插拔</strong>：可以根据业务场景选择不同的存储引擎</li>
+                    <li><strong>事务支持</strong>：InnoDB 引擎完整支持 ACID 特性</li>
+                    <li><strong>主从复制与集群</strong>：通过 binlog 实现主从同步，支持读写分离、数据备份和高可用架构</li>
+                </ul>`
+            },
+            {
+                title: "存储引擎",
+                content: `<h3 style="margin: 16px 0 8px">InnoDB vs MyISAM</h3>
+                <p>InnoDB 和 MyISAM 是 MySQL 最常用的两种存储引擎，但在设计理念和适用场景上有本质区别：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>InnoDB</th><th>MyISAM</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>事务支持</td><td>支持 ACID 事务</td><td>不支持，每条语句自动提交</td></tr>
+                            <tr><td>锁粒度</td><td>行级锁</td><td>表级锁</td></tr>
+                            <tr><td>外键</td><td>支持</td><td>不支持</td></tr>
+                            <tr><td>MVCC</td><td>支持</td><td>不支持</td></tr>
+                            <tr><td>崩溃恢复</td><td>自动恢复</td><td>需要手动修复</td></tr>
+                            <tr><td>索引结构</td><td>聚簇索引</td><td>非聚簇索引</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>InnoDB 像一个现代化的银行柜台系统，多个柜员可以同时服务不同客户（行级锁），每笔交易都有记录可追溯（事务）。MyISAM 像一个传统的记账本，一次只能一个人写，但很多人可以同时看。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">为什么 MySQL 8.0 默认 InnoDB？</h3>
+                <ul>
+                    <li><strong>事务安全是刚需</strong>：现代互联网应用中，金融、电商、社交等场景都要求数据一致性</li>
+                    <li><strong>高并发优势</strong>：行级锁 + MVCC 的组合，让读写操作不需要互相等待</li>
+                    <li><strong>崩溃恢复能力</strong>：InnoDB 的 redo log 可以在断电后自动恢复数据到一致状态</li>
+                    <li><strong>数据完整性</strong>：外键约束防止脏数据</li>
+                    <li><strong>功能更丰富</strong>：支持全文索引、在线 DDL、自适应哈希索引等高级特性</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试技巧</div>
+                    <p>说"InnoDB 是 MySQL 8.0 默认引擎"比单纯对比更有说服力。MyISAM 在纯查询场景下仍有理论优势，但在实际生产中，InnoDB 通过缓冲池优化，查询性能已经接近甚至超过 MyISAM，所以 MyISAM 已基本被淘汰。</p>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：InnoDB 物理存储结构</div>
+                    <p>InnoDB 以页（Page）为基本单位管理数据，默认页大小 16KB：</p>
+                    <ul>
+                        <li><strong>数据页（Data Page）</strong>：存储实际的数据行，16KB/页</li>
+                        <li><strong>索引页（Index Page）</strong>：B+Tree 的索引节点，也是16KB</li>
+                        <li><strong>Undo 页（Undo Page）</strong>：存储 undo log，用于事务回滚</li>
+                        <li><strong>系统页（System Page）</strong>：如 Insert Buffer、Lock Info</li>
+                    </ul>
+                </div>
+                <div class="memory-layout">
+<strong>InnoDB Page 结构（16KB）：</strong><br><br>
+┌────────────────────────────────────────┐<br>
+│  Page Header (38 Bytes)                │<br>
+│  ├─ Page Offset │ Page Type          │<br>
+│  ├─ Page Number  │ Dirty Flag │<br>
+├────────────────────────────────────────┤<br>
+│  Infimum + Supremum (26 Bytes)         │<br>
+│  ├─ Infimum (虚拟最小记录)              │<br>
+│  └─ Supremum (虚拟最大记录)            │<br>
+├────────────────────────────────────────┤<br>
+│  Row Data (实际数据行，可变长度)        │<br>
+│  ├─ DB_ROW_ID (如果有)                │<br>
+│  ├─ DB_TRX_ID (事务ID)                 │<br>
+│  └─ DB_ROLL_PTR (回滚指针)            │<br>
+├────────────────────────────────────────┤<br>
+│  Free Space (空闲空间)                   │<br>
+├────────────────────────────────────────┤<br>
+│  Page Trailer (8 Bytes)                 │<br>
+│  └─ Checksum │<br>
+└────────────────────────────────────────┘</div>
+                <h3 style="margin: 16px 0 8px">InnoDB 行溢出处理</h3>
+                <p>当一行数据超过 8KB（页大小的一半）时，InnoDB 会将长列存储在溢出页：</p>
+                <pre>-- VARCHAR(65535) 测试
+CREATE TABLE t (id INT, data VARCHAR(65535));
+-- 一行数据不能超过 65535 字节
+-- 实际存储：前 768字节在本页，其余在溢出页</pre>
+                <div class="warning-box">
+                    <p><strong>⚠️ 大字段注意：</strong>BLOB、TEXT、VARCHAR(65535)类型的列会使用溢出页存储，访问时需要额外 IO。如果频繁访问，建议拆分表或压缩存储。</p>
+                </div>`
+            },
+            {
+                title: "索引",
+                content: `<h3 style="margin: 16px 0 8px">MySQL 索引结构</h3>
+                <p>MySQL 默认使用 <strong>B+Tree</strong> 作为索引结构，这是经过工程验证的最优选择。B+Tree 的特点：</p>
+                <ul>
+                    <li>非叶子节点只存储键值和子节点指针（不存数据）</li>
+                    <li>所有数据都存在叶子节点</li>
+                    <li>叶子节点之间通过双向链表连接，范围查询非常高效</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 关键数据：</strong>B+Tree 通常 4 层（根+2 中间层+叶）就能支撑几千万行数据。因为每个节点大概 16KB（InnoDB 一页），可以存几百到上千个键值。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">B+Tree vs B-Tree</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>B-Tree</th><th>B+Tree</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>数据存储</td><td>所有节点都存数据</td><td>只在叶子节点存数据</td></tr>
+                            <tr><td>范围查询</td><td>需要从根节点重新遍历</td><td>顺着链表直接走，效率高</td></tr>
+                            <tr><td>查询稳定性</td><td>可能在中间节点就找到</td><td>每次都必须走到叶子节点</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">聚簇索引 vs 非聚簇索引</h3>
+                <ul>
+                    <li><strong>聚簇索引</strong>：索引和数据行存储在一起。InnoDB 的主键索引就是聚簇索引，叶子节点直接存储完整的行数据。每张 InnoDB 表有且仅有一个聚簇索引。</li>
+                    <li><strong>非聚簇索引（二级索引）</strong>：索引和数据分开存储。叶子节点存储的是主键值，而不是行数据。通过非聚簇索引查询时，需要先找到主键值，再用主键去聚簇索引查完整数据（这个过程叫"回表"）。</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 优化技巧</div>
+                    <p><strong>覆盖索引</strong>可以避免回表——查询的字段都在索引里时，MySQL 直接从索引返回结果，不需要再查聚簇索引。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">最左前缀原则</h3>
+                <p>对于联合索引 (a, b, c)，MySQL 会先按 a 排序，a 相同再按 b 排序，以此类推。所以查询时只要从最左边开始连续使用，就能利用索引。</p>
+                <div class="info-box">
+                    <p><strong>💡 口诀记忆：</strong>"带头大哥不能死，中间兄弟不能断"——最左边的列必须在条件中，中间的列不能跳过。</p>
+                </div>
+                <pre>-- 创建联合索引
+CREATE INDEX idx_user_status_time ON orders(user_id, status, create_time);
+
+-- ✓ 全部命中（最左列 user_id 在，且连续）
+SELECT * FROM orders WHERE user_id = 1 AND status = 2 AND create_time > "2024-01-01";
+
+-- ✓ 命中 user_id 和 status
+SELECT * FROM orders WHERE user_id = 1 AND status = 2;
+
+-- ✗ 没用最左列，全表扫描！
+SELECT * FROM orders WHERE status = 2;</pre>`
+            },
+            {
+                title: "事务与隔离级别",
+                content: `<h3 style="margin: 16px 0 8px">ACID 特性</h3>
+                <p>ACID 是事务的四个基本特性，每个特性在 InnoDB 中都有对应的实现机制：</p>
+                <ul>
+                    <li><strong>原子性（Atomicity）</strong>：事务中的所有操作要么全部成功，要么全部失败。InnoDB 通过 <strong>undo log</strong>（回滚日志）实现。</li>
+                    <li><strong>一致性（Consistency）</strong>：事务执行前后，数据必须满足所有约束条件。一致性是事务的终极目标，由 A+I+D 三个特性共同保证。</li>
+                    <li><strong>隔离性（Isolation）</strong>：多个事务并发执行时互不干扰。InnoDB 通过 <strong>MVCC + 锁机制</strong>实现，默认隔离级别是 REPEATABLE READ。</li>
+                    <li><strong>持久性（Durability）</strong>：事务一旦提交，数据就永久保存，即使系统崩溃也不会丢失。InnoDB 通过 <strong>redo log</strong> 实现。</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 记忆口诀：</strong>"A-原子（undo 回滚保底），C-一致（终极目标），I-隔离（MVCC+锁），D-持久（redo log 兜底）"</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">四种隔离级别</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>隔离级别</th><th>脏读</th><th>不可重复读</th><th>幻读</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>READ UNCOMMITTED</td><td>有</td><td>有</td><td>有</td></tr>
+                            <tr><td>READ COMMITTED (RC)</td><td>无</td><td>有</td><td>有</td></tr>
+                            <tr><td>REPEATABLE READ (RR)</td><td>无</td><td>无</td><td>无 (InnoDB)</td></tr>
+                            <tr><td>SERIALIZABLE</td><td>无</td><td>无</td><td>无</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <p>MySQL InnoDB 的 RR 靠"MVCC + 间隙锁（Gap Lock）+ 临键锁"解决了幻读。标准 SQL 的 RR 隔离级别解决不了幻读。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">快照读 vs 当前读</h3>
+                <ul>
+                    <li><strong>快照读</strong>（普通 SELECT，不加锁）：用 MVCC 解决幻读。RR 级别下，事务启动时生成一致性快照，整个事务期间只能看到快照里的数据。</li>
+                    <li><strong>当前读</strong>（加锁 SELECT/UPDATE/DELETE）：MVCC 没用，必须靠锁：间隙锁 + 临键锁。</li>
+                </ul>`
+            },
+            {
+                title: "锁机制",
+                content: `<h3 style="margin: 16px 0 8px">InnoDB 锁类型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>锁类型</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>共享锁（S Lock）</td><td>允许多个事务同时读取同一行数据，但不能修改</td></tr>
+                            <tr><td>排他锁（X Lock）</td><td>加了排他锁的数据行，其他事务不能加任何锁</td></tr>
+                            <tr><td>意向锁（IS/IX）</td><td>表级锁，表示事务打算在行上加共享锁或排他锁</td></tr>
+                            <tr><td>记录锁（Record Lock）</td><td>锁住索引中的一条记录</td></tr>
+                            <tr><td>间隙锁（Gap Lock）</td><td>锁住索引记录之间的间隙，防止其他事务插入数据</td></tr>
+                            <tr><td>临键锁（Next-Key Lock）</td><td>记录锁 + 间隙锁的组合，是 InnoDB 默认的行锁算法</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>共享锁就像公共自习室的座位，你可以坐着看书，别人也可以坐旁边看书。排他锁就像私人办公室，你进去锁了门，别人不能进。间隙锁就像你在书架之间拉了警戒线，别人不能在你两本书之间塞新书。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">死锁避免策略</h3>
+                <ul>
+                    <li><strong>按固定顺序访问</strong>：所有事务按相同顺序访问表和行，减少相互等待的可能</li>
+                    <li><strong>保持事务短小</strong>：事务中只放必要的 SQL，不要包含长时间的网络 IO 或用户交互</li>
+                    <li><strong>合理使用索引</strong>：全表扫描会导致锁升级为表锁，更容易造成死锁</li>
+                    <li><strong>降低隔离级别</strong>：如果业务允许，将隔离级别从 RR 降到 RC，可以减少间隙锁带来的锁冲突</li>
+                    <li><strong>分拆大事务</strong>：一个大事务操作多行数据，不如拆成多个小事务</li>
+                </ul>
+                <pre>-- 死锁示例：两事务相互等待
+-- 事务A                            -- 事务B
+START TRANSACTION;                   START TRANSACTION;
+UPDATE t SET v=1 WHERE id=1;        UPDATE t SET v=2 WHERE id=2;
+UPDATE t SET v=1 WHERE id=2;        UPDATE t SET v=2 WHERE id=1;
+-- 等待 id=2 的锁...                  -- 等待 id=1 的锁...
+-- 💥 死锁！
+
+-- 避免方案：统一访问顺序
+-- 所有事务都先锁 id=1 再锁 id=2</pre>`
+            },
+            {
+                title: "日志系统",
+                content: `<h3 style="margin: 16px 0 8px">redo log vs binlog</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>redo log</th><th>binlog</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>归属层级</td><td>InnoDB 引擎层特有</td><td>MySQL Server 层，所有存储引擎共用</td></tr>
+                            <tr><td>记录内容</td><td>物理日志（"某个数据页的哪个位置改成了什么"）</td><td>逻辑日志（"执行了什么 SQL 语句"）</td></tr>
+                            <tr><td>写入方式</td><td>循环写入（固定大小）</td><td>追加写入（写满后创建新文件）</td></tr>
+                            <tr><td>主要用途</td><td>崩溃恢复（crash recovery）</td><td>主从复制和数据恢复</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>redo log 就像你在草稿纸上写计算过程的中间步骤——擦掉旧的写新的，空间有限但速度快。binlog 就像你的正式实验记录本——每天做完实验后把完整的操作步骤记录下来，一页一页往后写，永久保存。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">两阶段提交</h3>
+                <p>两阶段提交（Two-Phase Commit）是为了保证 redo log 和 binlog 之间的一致性。</p>
+                <div class="flow-diagram">
+<pre>执行流程：
+阶段1（Prepare）：SQL 执行完成后，InnoDB 将修改写入 redo log，标记为 prepare 状态
+    ↓
+阶段2（Commit）：Server 层将 binlog 写入磁盘。写入成功后，InnoDB 将 redo log 标记为 commit 状态
+
+崩溃恢复机制：
+- 如果崩溃发生在 Prepare 之后、binlog 写入之前 → 回滚事务
+- 如果 binlog 已写入但 redo log 还没 commit → 重启后通过 binlog 找到事务并完成提交</pre>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试记忆</div>
+                    <p>两阶段提交 = <strong>prepare → 写 binlog → commit</strong>。就像买房子签合同——第一阶段签意向书（redo log prepare），第二阶段去房管局备案（binlog 写入），备案成功后交易正式完成（redo log commit）。</p>
+                </div>`
+            },
+            {
+                title: "MVCC 原理",
+                content: `<h3 style="margin: 16px 0 8px">MVCC 是什么？</h3>
+                <p><strong>MVCC（Multi-Version Concurrency Control）</strong>：同一行数据存多个历史版本，读不加锁、读写不冲突，实现高并发。</p>
+                <h3 style="margin: 16px 0 8px">三个核心隐藏字段</h3>
+                <p>InnoDB 每条记录默认有 3 个隐藏列：</p>
+                <ul>
+                    <li><strong>DB_TRX_ID</strong>：最近修改这条数据的事务 ID</li>
+                    <li><strong>DB_ROLL_PTR</strong>：回滚指针，指向历史版本（undo log）</li>
+                    <li><strong>DB_ROW_ID</strong>：行唯一标识（无主键时用）</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Undo log 多版本链</h3>
+                <p>每条记录的 <strong>DB_ROLL_PTR</strong> 都会把所有历史版本串成一条<strong>版本链</strong>，MVCC 的快照读就是沿着这条链找到对自己可见的版本。</p>
+                <h4 style="margin: 12px 0 8px">1. Undo log 是什么？</h4>
+                <p>Undo log 记录的是"修改前的数据"，主要有两种用途：</p>
+                <ul>
+                    <li><strong>事务回滚</strong>：事务失败时按 undo log 逆向恢复</li>
+                    <li><strong>MVCC 快照读</strong>：为其他事务提供历史版本，构建版本链</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>Undo log 就像 Git 的 commit 历史——每次修改都生成一个快照，旧版本一个不少地保留着。读快照相当于 <code>checkout</code> 到指定历史版本。</p>
+                </div>
+                <h4 style="margin: 12px 0 8px">2. 版本链的结构</h4>
+                <p>一行数据被多次修改后，InnoDB 会用 DB_ROLL_PTR 把所有版本串成一条<strong>从新到旧</strong>的链表：</p>
+                <div class="memory-layout">
+<strong>版本链结构（指针方向：从最新 → 最老）：</strong><br><br>
+┌──────────────────────────────────────────────┐<br>
+│  当前记录（聚簇索引叶子节点）                  │<br>
+│  name = 王五                                  │<br>
+│  DB_TRX_ID = 30                              │<br>
+│  DB_ROLL_PTR  ───────────────────┐           │<br>
+└──────────────────────────────────│──────────┘<br>
+                                   ▼<br>
+┌──────────────────────────────────────────────┐<br>
+│  Undo Log V2（undo 段里的旧版本）              │<br>
+│  name = 李四                                  │<br>
+│  DB_TRX_ID = 20                              │<br>
+│  DB_ROLL_PTR  ───────────────────┐           │<br>
+└──────────────────────────────────│──────────┘<br>
+                                   ▼<br>
+┌──────────────────────────────────────────────┐<br>
+│  Undo Log V1（最早的版本）                    │<br>
+│  name = 张三                                  │<br>
+│  DB_TRX_ID = 10                              │<br>
+│  DB_ROLL_PTR = NULL（链尾）                  │<br>
+└──────────────────────────────────────────────┘<br>
+                </div>
+                <h4 style="margin: 12px 0 8px">3. 实操演示：版本链如何生成</h4>
+                <pre>-- 事务 10 插入初始数据
+INSERT INTO user VALUES(1, '张三');
+-- 记录的 DB_TRX_ID = 10，DB_ROLL_PTR = NULL
+
+-- 事务 20 第一次修改
+UPDATE user SET name = '李四' WHERE id = 1;
+-- ① 把旧值 '张三' 写入 undo log（产生 V1）
+-- ② 当前记录的 DB_TRX_ID 改为 20
+-- ③ 当前记录的 DB_ROLL_PTR 指向 V1
+
+-- 事务 30 第二次修改
+UPDATE user SET name = '王五' WHERE id = 1;
+-- ① 把旧值 '李四' 写入 undo log（产生 V2）
+-- ② 当前记录的 DB_TRX_ID 改为 30
+-- ③ 当前记录的 DB_ROLL_PTR 指向 V2（V2.roll_ptr 再指向 V1）
+-- → 一条 3 节点的版本链形成</pre>
+                <h4 style="margin: 12px 0 8px">4. 快照读如何遍历版本链？</h4>
+                <p>当事务执行 <code>SELECT</code>（快照读）时：</p>
+                <ol style="margin: 12px 0; padding-left: 20px;">
+                    <li>先读最新版本（聚簇索引上的当前记录），用 Read View 判断是否可见</li>
+                    <li>如果不可见，沿着 DB_ROLL_PTR 找到上一个版本（undo log）</li>
+                    <li>再用 Read View 判断这个旧版本是否可见</li>
+                    <li>直到命中可见版本返回，或遍历到链尾返回空（记录不存在）</li>
+                </ol>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 关键点</div>
+                    <p>遍历方向是<strong>从新到旧</strong>，由最新记录开始，顺着 DB_ROLL_PTR 逐个回退。链上每个版本都有自己的 DB_TRX_ID，对照 Read View 的规则即可判断可见性。Read View 是"过滤器"，版本链是"原料库"。</p>
+                </div>
+                <h4 style="margin: 12px 0 8px">5. 旧版本什么时候清理？</h4>
+                <p>版本链不能无限增长，InnoDB 通过专门的 <strong>Purge 线程</strong>定期清理不再被任何事务需要的旧版本：</p>
+                <ul>
+                    <li><strong>判断标准</strong>：当某个 undo log 之前的版本对所有活跃事务都不可见（已经"过期"），就可以被回收</li>
+                    <li><strong>清理时机</strong>：在系统空闲或特定 checkpoint 触发后台清理</li>
+                    <li><strong>参数控制</strong>：<code>innodb_purge_threads</code>（默认 4）控制清理线程数</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">⚠️ 长事务的危害</div>
+                    <p>如果存在长时间未提交的事务，它会"霸占"版本链头部，导致 Purge 线程无法清理任何旧版本，Undo 表空间持续膨胀，查询时要遍历更长的链，性能下降。这就是为什么生产中要<strong>极力避免长事务</strong>。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Read View 工作原理</h3>
+                <p>Read View 4 个属性：</p>
+                <ul>
+                    <li><strong>m_ids</strong>：当前活跃未提交的事务 ID 集合</li>
+                    <li><strong>min_trx_id</strong>：活跃事务最小 ID</li>
+                    <li><strong>max_trx_id</strong>：活跃事务最大 ID</li>
+                    <li><strong>creator_trx_id</strong>：当前事务 ID</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>判断规则：</strong>拿版本的 trx_id 和 Read View 对比</p>
+                    <ul style="margin-top: 8px;">
+                        <li>trx_id < min_trx_id → 可见（事务已提交）</li>
+                        <li>trx_id >= max_trx_id → 不可见（未来事务）</li>
+                        <li>min_trx_id <= trx_id < max_trx_id：trx_id 在 m_ids 里 → 不可见（还没提交），不在 → 可见（已提交）</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">RC 和 RR 的 MVCC 区别</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>隔离级别</th><th>Read View</th><th>效果</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>RC（读已提交）</td><td>每次查询都生成新的 Read View</td><td>能看到别人刚提交的数据，存在不可重复读</td></tr>
+                            <tr><td>RR（可重复读）</td><td>事务第一次查询时生成 Read View，之后全程复用</td><td>整个事务看到的都是同一个快照，解决不可重复读</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 极简总结</div>
+                    <p>MVCC = <strong>undo log 版本链</strong> + <strong>ReadView 读视图</strong></p>
+                    <p style="margin-top: 8px;">RC：每次查询生成视图 → 不可重复读<br>RR：事务启动生成一次视图 → 可重复读、快照读无幻读</p>
+                    <p style="margin-top: 8px;">MVCC 只用于快照读，当前读靠锁</p>
+                </div>`
+            },
+            {
+                title: "SQL 优化",
+                content: `<h3 style="margin: 16px 0 8px">如何定位慢 SQL？</h3>
+                <ul>
+                    <li><strong>第一步</strong>：开启慢查询日志 <code>slow_query_log = 1</code>，设置 <code>long_query_time = 2</code></li>
+                    <li><strong>第二步</strong>：使用 <code>EXPLAIN</code> 分析，重点看 type、key、rows 和 Extra 字段</li>
+                    <li><strong>第三步</strong>：使用 Performance Schema 分析 SQL 执行的全链路耗时</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">EXPLAIN type 字段（性能从好到差）</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>type</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>system</td><td>表只有一行数据（系统表）</td></tr>
+                            <tr><td>const</td><td>通过主键或唯一索引等值查找一行</td></tr>
+                            <tr><td>eq_ref</td><td>联表查询时，驱动表每行在被驱动表通过主键或唯一索引找到唯一匹配</td></tr>
+                            <tr><td>ref</td><td>通过非唯一索引查找，可能返回多行</td></tr>
+                            <tr><td>range</td><td>索引范围扫描，如 WHERE id > 1、BETWEEN、IN 等</td></tr>
+                            <tr><td>index</td><td>扫描整个二级索引</td></tr>
+                            <tr><td>ALL</td><td>全表扫描，性能最差，必须优化</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">索引失效场景</h3>
+                <ul>
+                    <li><strong>违反最左前缀原则</strong>：联合索引 (a, b, c)，查询条件中缺少最左列 a</li>
+                    <li><strong>在索引列上使用函数或计算</strong>：<code>WHERE YEAR(create_time) = 2024</code></li>
+                    <li><strong>隐式类型转换</strong>：<code>WHERE name = 123</code>（name 是 VARCHAR）</li>
+                    <li><strong>LIKE 以 % 开头</strong>：<code>WHERE name LIKE "%张三"</code></li>
+                    <li><strong>OR 条件两边没有都建索引</strong></li>
+                    <li><strong>不等于（!=、<>）、NOT IN、NOT EXISTS</strong></li>
+                    <li><strong>联合索引有范围查询</strong>：范围列（>、<、LIKE、IN）之后的索引列会失效</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 记忆口诀：</strong>"函数计算类型转，LIKE 百分最左边，OR 不全等于否，范围之后都失效"</p>
+                </div>
+                <pre>-- 索引失效示例
+SELECT * FROM users WHERE YEAR(created_at) = 2024;  -- ✗ 函数
+SELECT * FROM users WHERE name LIKE "%张三";         -- ✗ %在前面
+SELECT * FROM users WHERE status != 1;              -- ✗ 不等于
+
+-- 正确写法
+SELECT * FROM users WHERE created_at >= "2024-01-01" AND created_at < "2025-01-01";  -- ✓
+SELECT * FROM users WHERE name LIKE "张三%";         -- ✓</pre>`
+            },
+            {
+                title: "主从复制",
+                content: `<h3 style="margin: 16px 0 8px">主从复制原理</h3>
+                <p>MySQL 主从复制是构建高可用架构的基础，核心原理是<strong>三个线程协作</strong>：</p>
+                <div class="flow-diagram">
+<pre>主库                           从库
+  │                             │
+  │ ←── dump 线程 ──────────── │ 1. 主库为每个从库创建 dump 线程
+  │                             │    负责读取 binlog 并发送给从库
+  │                             │
+  │  ────── binlog ──────────► │ 2. 从库的 I/O 线程接收 binlog 事件
+  │                             │    写入本地 relay log（中继日志）
+  │                             │
+  │                    SQL 线程 │ 3. 从库的 SQL 线程读取 relay log
+  │                      ↓      │    在从库上执行，完成数据同步
+  │                    (执行)    │
+</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">复制模式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>异步复制（默认）</td><td>主库提交后立即返回，不等从库确认，性能好但可能丢数据</td></tr>
+                            <tr><td>半同步复制</td><td>主库至少等一个从库收到 binlog 后才返回，数据安全性高但增加延迟</td></tr>
+                            <tr><td>全同步复制</td><td>主库等所有从库都执行完才返回，数据最安全但性能最差</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>主从复制就像新闻社和分社。总编辑（主库）写好文章发到工作群（binlog），分社的外勤记者（I/O 线程）把文章下载保存到本地笔记（relay log），排版编辑（SQL 线程）按笔记重新排版发布。</p>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试加分</div>
+                    <p>能回答三种复制模式（异步、半同步、全同步）以及主流方案（GTID 复制）。</p>
+                </div>`
+            },
+            {
+                title: "分库分表",
+                content: `<h3 style="margin: 16px 0 8px">分库分表策略</h3>
+                <p>当单表数据量达到几千万甚至上亿级别时，需要分库分表来水平扩展。</p>
+                <h4 style="margin: 16px 0 8px;">垂直拆分</h4>
+                <ul>
+                    <li><strong>按业务模块拆分</strong>：例如电商系统拆分为用户库、订单库、商品库</li>
+                    <li><strong>按字段拆分</strong>：把不常用的大字段（如 text、blob）分到扩展表，减少主表 IO</li>
+                </ul>
+                <h4 style="margin: 16px 0 8px;">水平拆分</h4>
+                <ul>
+                    <li><strong>取模法</strong>：user_id % 4，均匀分布但扩容时数据迁移困难</li>
+                    <li><strong>范围法</strong>：按时间、ID 范围分片，扩容简单但容易热点</li>
+                    <li><strong>一致性哈希</strong>：扩容时只需迁移少量数据，是分布式系统中常用的方案</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">一致性哈希算法示例</h3>
+                <p>一致性哈希将哈希空间组织成一个环，节点和数据都映射到环上，每个数据存储在<strong>顺时针方向</strong>遇到的第一个节点上。扩容时只影响环上相邻的一小段数据。</p>
+                <div class="code-tabs" data-tabs="ch-hash">
+                    <div class="code-tabs-header">
+                        <button class="code-tab-btn active" data-tab="go">Go</button>
+                        <button class="code-tab-btn" data-tab="php">PHP</button>
+                    </div>
+                    <div class="code-tab-content active" data-tab="go">
+<pre>package main
+
+import (
+	"fmt"
+	"hash/crc32"
+	"sort"
+	"strconv"
+)
+
+// HashRing 一致性哈希环
+type HashRing struct {
+	replicas int               // 每个真实节点对应的虚拟节点数
+	keys     []uint32          // 排序后的虚拟节点哈希值
+	hashMap  map[uint32]string // 虚拟节点哈希值 -> 真实节点
+}
+
+// NewHashRing 创建一致性哈希环
+func NewHashRing(replicas int) *HashRing {
+	return &HashRing{
+		replicas: replicas,
+		hashMap:  make(map[uint32]string),
+	}
+}
+
+// hash 计算哈希值
+func (h *HashRing) hash(key string) uint32 {
+	return crc32.ChecksumIEEE([]byte(key))
+}
+
+// AddNode 添加真实节点（通过虚拟节点均匀分布）
+func (h *HashRing) AddNode(node string) {
+	for i := 0; i < h.replicas; i++ {
+		virtualKey := node + "#" + strconv.Itoa(i)
+		hash := h.hash(virtualKey)
+		h.keys = append(h.keys, hash)
+		h.hashMap[hash] = node
+	}
+	sort.Slice(h.keys, func(i, j int) bool { return h.keys[i] < h.keys[j] })
+}
+
+// GetNode 根据 key 查找落在的节点
+func (h *HashRing) GetNode(key string) string {
+	if len(h.keys) == 0 {
+		return ""
+	}
+	hash := h.hash(key)
+	// 二分查找第一个 >= hash 的虚拟节点
+	idx := sort.Search(len(h.keys), func(i int) bool {
+		return h.keys[i] >= hash
+	})
+	// 超过最大值则回到环首
+	if idx == len(h.keys) {
+		idx = 0
+	}
+	return h.hashMap[h.keys[idx]]
+}
+
+func main() {
+	ring := NewHashRing(3) // 每个节点 3 个虚拟节点
+	ring.AddNode("db_0")
+	ring.AddNode("db_1")
+	ring.AddNode("db_2")
+
+	// 演示：相同 key 始终路由到同一节点
+	for _, key := range []string{"user_1001", "user_1002", "user_1003", "user_1004"} {
+		fmt.Printf("%s -> %s\\n", key, ring.GetNode(key))
+	}
+
+	// 演示：扩容时只迁移部分数据
+	fmt.Println("\\n--- 新增 db_3 节点 ---")
+	ring.AddNode("db_3")
+	for _, key := range []string{"user_1001", "user_1002", "user_1003", "user_1004"} {
+		fmt.Printf("%s -> %s\\n", key, ring.GetNode(key))
+	}
+}</pre>
+                    </div>
+                    <div class="code-tab-content" data-tab="php">
+<pre>&lt;?php
+/**
+ * 一致性哈希环（PHP 版）
+ * 通过虚拟节点解决数据倾斜问题
+ */
+class HashRing
+{
+    private int $replicas;
+    private array $keys = [];          // 排序后的虚拟节点哈希值
+    private array $hashMap = [];       // 虚拟节点哈希值 -> 真实节点
+
+    public function __construct(int $replicas = 3)
+    {
+        $this-&gt;replicas = $replicas;
+    }
+
+    /**
+     * 计算字符串的 32 位哈希
+     */
+    private function hashKey(string $key): int
+    {
+        // crc32 返回无符号 32 位整数（PHP 5.6+）
+        return crc32($key);
+    }
+
+    /**
+     * 添加真实节点
+     */
+    public function addNode(string $node): void
+    {
+        for ($i = 0; $i &lt; $this-&gt;replicas; $i++) {
+            $virtualKey = $node . '#' . $i;
+            $hash = $this-&gt;hashKey($virtualKey);
+            $this-&gt;keys[] = $hash;
+            $this-&gt;hashMap[$hash] = $node;
+        }
+        sort($this-&gt;keys);
+    }
+
+    /**
+     * 根据 key 查找所在的节点
+     */
+    public function getNode(string $key): ?string
+    {
+        if (empty($this-&gt;keys)) {
+            return null;
+        }
+
+        $hash = $this-&gt;hashKey($key);
+        // 二分查找第一个 &gt;= hash 的虚拟节点
+        $idx = $this-&gt;binarySearch($hash);
+        if ($idx === count($this-&gt;keys)) {
+            $idx = 0; // 环末尾回到环首
+        }
+        return $this-&gt;hashMap[$this-&gt;keys[$idx]];
+    }
+
+    /**
+     * 二分查找
+     */
+    private function binarySearch(int $target): int
+    {
+        $left = 0;
+        $right = count($this-&gt;keys) - 1;
+        if ($this-&gt;keys[$right] &lt; $target) {
+            return $right + 1; // 超过最大值
+        }
+        while ($left &lt; $right) {
+            $mid = intval(($left + $right) / 2);
+            if ($this-&gt;keys[$mid] &gt;= $target) {
+                $right = $mid;
+            } else {
+                $left = $mid + 1;
+            }
+        }
+        return $left;
+    }
+}
+
+// ===== 使用示例 =====
+$ring = new HashRing(3);
+$ring-&gt;addNode('db_0');
+$ring-&gt;addNode('db_1');
+$ring-&gt;addNode('db_2');
+
+foreach (['user_1001', 'user_1002', 'user_1003', 'user_1004'] as $key) {
+    echo "{$key} -&gt; " . $ring-&gt;getNode($key) . PHP_EOL;
+}
+
+echo "\\n--- 新增 db_3 节点后 ---\\n";
+$ring-&gt;addNode('db_3');
+foreach (['user_1001', 'user_1002', 'user_1003', 'user_1004'] as $key) {
+    echo "{$key} -&gt; " . $ring-&gt;getNode($key) . PHP_EOL;
+}</pre>
+                    </div>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 关键设计点</div>
+                    <p><strong>虚拟节点（Virtual Node）</strong>：每个真实节点映射 N 个虚拟节点到环上，使数据分布更均匀，避免数据倾斜。副本数通常 100~200，过多会浪费内存，过少分布不均。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见问题</h3>
+                <ul>
+                    <li><strong>全局唯一ID</strong>：雪花算法（Snowflake）生成分布式 ID</li>
+                    <li><strong>跨分片查询</strong>：尽量避免，实在需要可以用中间件（如 ShardingSphere）</li>
+                    <li><strong>分布式事务</strong>：Seata 等分布式事务框架，或最终一致性方案</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>垂直分表就像把一本很厚的电话簿拆成"A-M"和"N-Z"两本。水平分表就像按姓氏首字母，A 开头的放桌子上，B 开头的放柜子里，平分存储压力。一致性哈希则像在圆桌上按顺时针找最近的柜子，桌子边上加个新柜子，只有邻居需要搬东西。</p>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试加分</div>
+                    <p>提到 ShardingSphere、Vitess 等中间件，以及 Snowflake 算法。</p>
+                </div>`
+            },
+            {
+                title: "在线迁移",
+                content: `<h3 style="margin: 16px 0 8px">为什么需要在线迁移？</h3>
+                <p>MySQL 原生 DDL 会锁表（MDL），对于大表直接 <code>ALTER TABLE</code> 可能导致数分钟甚至数小时的不可用。生产环境无法接受这种情况。</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>DDL 类型</th><th>锁表时间（万级数据）</th><th>对业务影响</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>ADD INDEX</td><td>几分钟～几十分钟</td><td>写操作阻塞</td></tr>
+                            <tr><td>ADD COLUMN</td><td>几分钟～几十分钟</td><td>写操作阻塞</td></tr>
+                            <tr><td>MODIFY COLUMN</td><td>数分钟～数小时</td><td>整表重建，全量阻塞</td></tr>
+                            <tr><td>DROP COLUMN</td><td>数分钟</td><td>写操作阻塞</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 生产案例：</strong>某电商订单表 5000 万行，加索引直接 ALTER 导致写入队列积压，5 分钟后数据库连接被打满，影响全链路。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">在线迁移方案对比</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>维度</th><th>pt-osc</th><th>gh-ost</th><th>双写方案</th><th>云服务（CDC）</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>原理</td><td>触发器同步</td><td>binlog 解析</td><td>业务双写</td><td>CDC 流订阅</td></tr>
+                            <tr><td>源表负载</td><td>高（触发器开销）</td><td>极低（只读 binlog）</td><td>无</td><td>极低</td></tr>
+                            <tr><td>增量延迟</td><td>实时</td><td>实时（binlog 延迟）</td><td>实时</td><td>秒级</td></tr>
+                            <tr><td>外键支持</td><td>不支持</td><td>不支持</td><td>支持</td><td>支持</td></tr>
+                            <tr><td>回滚方式</td><td>删除新表</td><td>一键回滚</td><td>切回旧表</td><td>暂停任务</td></tr>
+                            <tr><td>改造成本</td><td>低（工具）</td><td>低（工具）</td><td>高（代码）</td><td>中</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">pt-osc 深入原理</h3>
+                <p>pt-osc（Percona Toolkit）的核心思路是「<strong>在源表上挂三个触发器，抄一份带新结构的影子表，最后原子切换</strong>」。打个比方：你家房子（旧表）要装修，但又不能拆了让你没地方住——于是先在旁边按新户型盖一栋（影子表），然后在旧房门口装三个监控（触发器），所有进出的人都同步复制到新房（增量同步），同时搬家公司一车一车把旧家具搬到新房（全量拷贝），最后趁你不在家，一秒钟把两套房子的门牌对调（原子 RENAME）——你就住在「新房」里了，全程没断电没搬家。</p>
+                <div class="flow-diagram">
+<pre class="mermaid">
+flowchart TD
+    A["源表 orders<br/>旧结构,业务持续读写"]
+    B["影子表 _orders_new<br/>新结构,初始为空"]
+    A -->|"① 创建影子表<br/>(DDL 已应用)"| B
+    A -->|"② 挂 3 个触发器<br/>INSERT/UPDATE/DELETE<br/>→ 同事务写入影子表"| B
+    A -->|"③ 分批 chunk 抄存量<br/>(SELECT … LIMIT 1000)"| B
+    C{"存量 + 增量<br/>是否追平?"}
+    B --> C
+    A --> C
+    C -->|"否,继续 chunk"| A
+    C -->|"是"| D["④ 加 MDL 写锁<br/>原子 RENAME<br/>(毫秒级)"]
+    D --> E["orders → _orders_old<br/>_orders_new → orders"]
+    E --> F["⑤ 删触发器 + 旧表<br/>迁移完成"]
+    style A fill:#fff4e6,stroke:#d2691e,stroke-width:2px
+    style B fill:#e6f7ff,stroke:#1890ff,stroke-width:2px
+    style F fill:#f6ffed,stroke:#52c41a,stroke-width:2px
+    style D fill:#fff1f0,stroke:#ff4d4f,stroke-width:2px
+</pre>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 一句话记住 pt-osc：</strong>「<strong>触发器抄增量 + 分批抄存量 + 原子 RENAME 切换</strong>」三件套。源表一直能用，只是每次写操作都要多走一个触发器，所以<strong>源表会有额外开销</strong>。</p>
+                </div>
+                <pre># pt-osc 完整参数示例
+pt-online-schema-change \
+  --alter "ADD COLUMN pay_time DATETIME, ADD INDEX idx_pay_time(pay_time)" \
+  --user=root \
+  --password=xxx \
+  --host=127.0.0.1 \
+  --port=3306 \
+  --charset=utf8mb4 \
+  --chunk-size=1000 \              # 每批迁移行数
+  --max-load="Threads_running=50" \  # 超过 50 线程运行暂停
+  --critical-load="Threads_running=100" \  # 超过 100 线程运行退出
+  --retries=3 \                   # 复制失败重试次数
+  --alter-foreign-keys-method=auto \
+  --preserve-triggers \           # 保留已有触发器
+  --execute \                     # 生产必须加，dry-run 只预览
+  D=tiktok_live,t=orders
+
+# 常用监控指标
+# - chunks_ok/chunks_error：成功/失败批次
+# - rows_copied：已复制行数
+# - elapsed：已耗时
+# - remaining：预计剩余时间</pre>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：pt-osc 的并发控制</div>
+                    <p>pt-osc 通过两个参数防止对生产库造成压力：</p>
+                    <ul>
+                        <li><strong>--max-load</strong>：当 <code>SHOW STATUS LIKE 'Threads_running'</code> 超过阈值时暂停迁移，等负载降下来再继续</li>
+                        <li><strong>--chunk-size</strong>：批次大小，太大易造成主从延迟，太小迁移太慢</li>
+                        <li><strong>--pause-file</strong>：指定一个文件路径，文件存在时暂停迁移（可用于人工干预）</li>
+                    </ul>
+                    <pre># 推荐配置（8C16G 主库）
+pt-online-schema-change \
+  --max-load="Threads_running=30" \
+  --chunk-size=500 \
+  --chunk-time=0.5 \              # 动态调整 chunk size，保持 0.5 秒/批
+  ...</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">gh-ost 深入原理</h3>
+                <p>gh-ost（GitHub Online Schema Tool）的核心思路是「<strong>不碰源表、只读 binlog，伪装成从库订阅增量</strong>」。再打个比方：pt-osc 是在你家门口装监控（旧表加触发器），而 gh-ost 是去小区物业的监控室调录像带（binlog），录像里记录了所有人的进出动作（所有 DML），它在物业那边自己看着录像、回放给新房看（影子表）。所以<strong>源表上完全不动一根头发</strong>——这就是 gh-ost 最大的优势。</p>
+                <div class="flow-diagram">
+<pre class="mermaid">
+flowchart TD
+    subgraph SRC["① 源库（业务持续读写,不加触发器,不动一行）"]
+        A["源表 orders<br/>旧结构"]
+        B["binlog 日志<br/>ROW 格式<br/>记录每一行的 BEFORE/AFTER 镜像"]
+    end
+
+    subgraph GHOST["② gh-ost 进程（旁路,不碰源表）"]
+        G1["伪装从库<br/>--asserverid=99999<br/>通过主从协议 dump binlog"]
+        G2["解析行镜像<br/>BEFORE/AFTER → 还原 DML<br/>重放成 INSERT/UPDATE/DELETE"]
+    end
+
+    subgraph SHADOW["③ 影子表（新结构,初始为空）"]
+        C["_orders_new<br/>新结构"]
+    end
+
+    subgraph CUT["④ 切换（存量 + 增量都追平后才进入）"]
+        D{"存量 + 增量<br/>是否追平?"}
+        E["检查 postpone flag-file<br/>(不存在才继续 cut-over)"]
+        F["two-step RENAME<br/>每步毫秒级"]
+        G["orders → _orders_old<br/>_orders_new → orders<br/>迁移完成 ✓"]
+    end
+
+    A -->|"业务 DML 写入"| B
+    B -->|"dump binlog<br/>(主从协议)"| G1
+    G1 --> G2
+    G2 -->|"重放 SQL"| C
+    A -.->|"并行: chunk 抄存量<br/>SELECT … LIMIT 1000"| C
+
+    C --> D
+    G2 --> D
+    D -->|"否"| A
+    D -->|"是 ✓"| E
+    E --> F
+    F --> G
+
+    style A fill:#fff4e6,stroke:#d2691e,stroke-width:2px
+    style B fill:#fffbe6,stroke:#faad14,stroke-width:2px
+    style G1 fill:#f9f0ff,stroke:#722ed1,stroke-width:2px
+    style G2 fill:#f9f0ff,stroke:#722ed1,stroke-width:2px
+    style C fill:#e6f7ff,stroke:#1890ff,stroke-width:2px
+    style F fill:#fff1f0,stroke:#ff4d4f,stroke-width:2px
+    style G fill:#f6ffed,stroke:#52c41a,stroke-width:2px
+</pre>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 一句话记住 gh-ost：</strong>「<strong>伪装从库读 binlog + 分批抄存量 + two-step RENAME</strong>」。源表零压力，是因为它根本不在源表上挂任何东西——所有增量都来自 binlog 这个『旁路日志』。</p>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：为什么 binlog 能精准还原 DML？</div>
+                    <p>gh-ost 强依赖 <code>binlog_format=ROW</code>。三种格式的差别：</p>
+                    <ul>
+                        <li><strong>STATEMENT：</strong>记 SQL 原文（如 <code>UPDATE orders SET price=price*0.9</code>），回放时可能结果不一致（NOW()、UUID() 不确定）——<strong>gh-ost 不能用</strong></li>
+                        <li><strong>MIXED：</strong>混用，gh-ost 也不放心——<strong>gh-ost 不能用</strong></li>
+                        <li><strong>ROW：</strong>记每一行变更前后的镜像（<code>BEFORE/AFTER row image</code>），无论原 SQL 多复杂，回放出来的结果一定一致——<strong>gh-ost 的前提条件</strong></li>
+                    </ul>
+                    <pre># 验证当前库 binlog 格式（必须 ROW）
+SHOW VARIABLES LIKE 'binlog_format';
+# +---------------+-------+
+# | Variable_name | Value |
+# +---------------+-------+
+# | binlog_format | ROW   |   ← 必须是这个
+
+# ROW 格式下,一条 UPDATE 在 binlog 里长这样:
+# Table_map: orders → table_id 108
+# Update_rows: table_id 108
+#   before: (1, 'foo', 100)
+#   after:  (1, 'foo', 90)   ← gh-ost 拿这个镜像去重放</pre>
+                </div>
+                <pre># gh-ost 完整参数示例
+gh-ost \
+  --database="tiktok_live" \
+  --table="orders" \
+  --alter="ADD COLUMN pay_time DATETIME, ADD INDEX idx_pay_time(pay_time)" \
+  --origin="tcp://127.0.0.1:3306" \
+  --user="root" \
+  --password="xxx" \
+  --asserverid=99999 \            # 伪装成从库的 server-id
+  --allow-nullable-unique-key \  # 允许唯一键包含 NULL
+  --allow-quoting \              # 允许在 ALTER 中加引号
+  --chunk-size=500 \             # 每批行数
+  --dml-batch-size=100 \         # DML 批量写入
+  --max-load="Threads_running=30" \
+  --critical-load="Threads_running=100" \
+  --postpone-cut-over-flag-file=/tmp/gh-ost-postpone \  # 延迟切换
+  --execute
+
+# vs pt-osc 的核心优势：
+# 1. 源表零压力（不需要触发器）
+# 2. 支持暂停/恢复（通过 --pause-file 或 signal）
+# 3. 双 RENAME 机制（避免 trigger 方案的一些坑）
+# 4. 可以延迟 cut-over（人工验证后再切换）
+
+# gh-ost 状态监控
+# gh-ost 会创建 _orders_ghc 表记录状态
+# 0 = 等待开始，1 = 复制中，2 = 等待 cut-over，3 = 完成</pre>
+                <h3 style="margin: 16px 0 8px">pt-osc vs gh-ost：根因差异一张表</h3>
+                <p>它们所有表现差异，<strong>本质上都是「同步增量」这个步骤走的两条路不同</strong>：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>维度</th><th>pt-osc（触发器）</th><th>gh-ost（binlog）</th><th>根因解释</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>是否侵入源表</td>
+                                <td>✅ 加 3 个触发器</td>
+                                <td>❌ 完全不碰</td>
+                                <td>触发器是 DML 的同事务钩子，binlog 是旁路日志</td>
+                            </tr>
+                            <tr>
+                                <td>源表写放大</td>
+                                <td>每次 DML 多走一次触发器（典型 +10%~30%）</td>
+                                <td>无写放大</td>
+                                <td>触发器内要查新表、可能改新表索引；binlog 读不写源表</td>
+                            </tr>
+                            <tr>
+                                <td>外键支持</td>
+                                <td>❌ 触发器无法在子表上工作</td>
+                                <td>❌ RENAME 父表时子表外键会失效</td>
+                                <td>两者原理都不友好，不是实现 bug</td>
+                            </tr>
+                            <tr>
+                                <td>binlog 格式要求</td>
+                                <td>无</td>
+                                <td>必须 <code>binlog_format=ROW</code></td>
+                                <td>gh-ost 需要行镜像，STATEMENT 拿不到 BEFORE/AFTER</td>
+                            </tr>
+                            <tr>
+                                <td>从库延迟影响</td>
+                                <td>中（主库触发器开销传到从库）</td>
+                                <td>低（直连主库读 binlog，不挤压从库）</td>
+                                <td>触发器执行慢会拖慢所有 DML</td>
+                            </tr>
+                            <tr>
+                                <td>可暂停/可恢复</td>
+                                <td>支持（--pause-file）</td>
+                                <td>支持（--postpone-cut-over-flag-file / signal）</td>
+                                <td>两者都有，gh-ost 体验更丝滑</td>
+                            </tr>
+                            <tr>
+                                <td>切读可控性</td>
+                                <td>强（最后一步原子 RENAME）</td>
+                                <td>更强（two-step rename + 延迟切换标志位）</td>
+                                <td>gh-ost 多一道 postpone 闸门，给人工留验证窗口</td>
+                            </tr>
+                            <tr>
+                                <td>断点续传</td>
+                                <td>支持（--resume）</td>
+                                <td>支持（记录了 binlog 位点）</td>
+                                <td>都能从中断的 chunk 继续</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>🎓 一句话总结根因：</strong>pt-osc 是「<strong>在源表上挂监控</strong>」，gh-ost 是「<strong>去物业调监控录像</strong>」。前者侵入、后者旁路，所有差异都从这里长出来。</p>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 选型决策树</div>
+                    <p>有外键？→ 选双写方案或云服务<br>
+                    大表（>5000万）且对延迟敏感？→ 选 gh-ost<br>
+                    小表（<1000万）？→ pt-osc 足够<br>
+                    分库分表迁移？→ 选双写方案<br>
+                    跨机房/跨云迁移？→ 选双写方案 + CDC</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">生产级实操流程</h3>
+                <div class="flow-diagram">
+<pre>Phase 1: 评估与准备（1-3天）
+  1.1 评估数据量、QPS、增量速率
+  1.2 确认迁移窗口期（低峰时段）
+  1.3 创建新表结构并验证 DDL 可执行
+  1.4 备份（全量 + binlog）
+
+Phase 2: 迁移执行（核心）
+  2.1 执行 pt-osc / gh-ost（加 --dry-run 先看计划）
+  2.2 监控关键指标：迁移进度、QPS、主从延迟
+  2.3 数据校验：pt-table-checksum
+  2.4 暂停迁移（如果出现问题）
+
+Phase 3: 切换（关键窗口）
+  3.1 确认增量同步完成（无积压）
+  3.2 再次数据校验（确保万无一失）
+  3.3 灰度切读（10% → 30% → 50% → 100%）
+  3.4 全量切读 + 观察 10-30 分钟
+  3.5 确认后下线旧表</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">数据一致性校验（生产必备）</h3>
+                <pre># 1. pt-table-checksum 校验（必须步骤）
+pt-table-checksum \
+  --user=root \
+  --password=xxx \
+  --host=127.0.0.1 \
+  --databases=tiktok_live \
+  --tables=orders \
+  --replicate-check=1 \          # 结果写入 checksum 表
+  --chunk-size=1000
+
+# 查看校验结果（从库执行）
+pt-table-checksum --replicate-check-only
+
+# 2. 如果有差异，用 pt-table-sync 修复
+# 先 dry-run 看将要执行的 SQL
+pt-table-sync \
+  --sync-to-master h=从库地址 \
+  --database=tiktok_live \
+  --table=orders \
+  --print
+
+# 确认无误后，执行同步
+pt-table-sync \
+  --sync-to-master h=从库地址 \
+  --database=tiktok_live \
+  --table=orders \
+  --execute
+
+# 3. 快速比对法（简单场景）
+SELECT COUNT(*), SUM(id), CHECKSUM FROM orders;
+SELECT COUNT(*), SUM(id), CHECKSUM FROM orders_new;
+-- 两个结果必须完全一致</pre>
+                <h3 style="margin: 16px 0 8px">常见问题与解决方案</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>问题</th><th>原因</th><th>解决方案</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>迁移太慢</td><td>chunk-size 太小</td><td>调大 --chunk-size，或调低 --max-load 阈值</td></tr>
+                            <tr><td>源表负载飙升</td><td>触发器开销大</td><td>切换 gh-ost，或降低 chunk-size</td></tr>
+                            <tr><td>外键报错</td><td>pt-osc 不支持外键</td><td>先移除所有外键，迁移完成再加回</td></tr>
+                            <tr><td>主从延迟增加</td><td>迁移写入太快</td><td>增加 --replication-delay 参数（gh-ost）</td></tr>
+                            <tr><td>RENAME 卡住</td><td>MDL 锁等待</td><td>杀掉阻塞会话：KILL [connection_id]</td></tr>
+                            <tr><td>迁移中断</td><td>网络/内存等</td><td>pt-osc/gh-ost 支持断点续传，加 --resume</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：MDL 锁与 cut-over 优化</div>
+                    <p>切换阶段（cut-over）是风险最高的时刻。先搞清楚 MDL 锁到底锁的是啥：</p>
+                    <ul>
+                        <li><strong>MDL（MetaData Lock）</strong> = 表结构上的锁。RENAME 本质是改元数据，所以必须拿 MDL 写锁</li>
+                        <li>RENAME 拿 MDL 写锁期间，<strong>所有访问该表的 SELECT/INSERT/UPDATE 都会被阻塞</strong>（包括隐式开事务的请求）</li>
+                        <li>所以 cut-over 阶段的目标只有一个：<strong>MDL 锁拿得越短越好</strong></li>
+                    </ul>
+                    <div class="flow-diagram">
+<pre>gh-ost two-step rename（避免单次 RENAME 卡住整个库）：
+
+  单步 RENAME（❌ 危险）:
+    RENAME TABLE orders TO _orders_old, orders_new TO orders;
+    └─ 如果表上有未提交的长事务,这个 RENAME 会等所有事务结束
+       等的过程中,所有新 SELECT/INSERT 也卡死 → 全库雪崩
+
+  two-step rename（✅ 安全）:
+    步骤 ①:  RENAME TABLE orders TO _orders_gone, orders_new TO _orders_delta;
+             （短暂阻塞,通常毫秒级,因为只动两个表名）
+    步骤 ②:  RENAME TABLE _orders_gone TO _orders_old, _orders_delta TO orders;
+             （同样毫秒级,两步都很快）
+    锁的"总时长"被切成两半,每段都短到几乎无感</pre>
+                    </div>
+                    <p>配合 <code>--postpone-cut-over-flag-file</code>，gh-ost 给了你一个「最后人工把关」的机会：</p>
+                    <pre># 启动 gh-ost 时指定
+gh-ost --postpone-cut-over-flag-file=/tmp/gh-ost-postpone ...
+
+# gh-ost 跑到 cut-over 前会卡住,日志打印:
+#   " postponing cut-over because flag file /tmp/gh-ost-postpone exists "
+
+# 此时你去做的检查清单：
+#   ① 影子表行数 = 源表行数        （SELECT COUNT(*) 对比）
+#   ② binlog 已无积压              （_orders_ghc 表 status=2 持续）
+#   ③ 主从延迟在阈值内             （SHOW SLAVE STATUS）
+#   ④ 关键业务指标正常              （无慢查询、无报错）
+
+# 一切就绪,手动删除标志位:
+rm /tmp/gh-ost-postpone
+# gh-ost 检测到文件消失,立即执行 two-step rename,整个 cut-over 在毫秒级完成</pre>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试加分</div>
+                    <p>能讲清楚 pt-osc 三层同步机制（触发器 + 分批拷贝 + 原子切换），以及 gh-ost 的 binlog 解析原理。了解断点续传、MDL 锁处理、主从延迟控制等生产细节。</p>
+                    <p style="margin-top: 8px"><strong>进阶话术：</strong>「两者的本质差异是<strong>同步增量的方式</strong>不同——pt-osc 在源表上挂触发器（侵入式），gh-ost 伪装从库读 binlog（旁路式）。所以 gh-ost 对源表零压力、必须要求 ROW 格式、外键都受限于不同的根因。」面试官追问外键、binlog 格式等问题都能从「侵入 vs 旁路」这一根因推出来。</p>
+                </div>`
+            },
+            {
+                title: "场景题",
+                content: `<h3 style="margin: 16px 0 8px">乐观锁 vs 悲观锁</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>悲观锁</th><th>乐观锁</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>策略</td><td>认为并发冲突一定发生，操作前先加锁</td><td>认为并发冲突很少发生，不加锁，更新时检查</td></tr>
+                            <tr><td>实现</td><td>SELECT ... FOR UPDATE</td><td>版本号（version）或时间戳</td></tr>
+                            <tr><td>优点</td><td>数据一致性强</td><td>无锁等待，并发性能高</td></tr>
+                            <tr><td>缺点</td><td>并发性能差，锁等待时间长</td><td>冲突时需要重试</td></tr>
+                            <tr><td>适用场景</td><td>冲突概率高的场景（如秒杀扣库存）</td><td>冲突概率低的场景（如用户修改个人信息）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>悲观锁就像你在公共白板上写字时先把它锁起来，别人只能等你写完解锁。乐观锁就像你在白板上写字前记下当前内容，写完回头检查是否有人改过——如果没人改就直接保存，被人改了就重来。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">ABA 问题</h3>
+                <p>事务 A 读 version=1，事务 B 改 version=1→2→1，事务 A 以为没改。</p>
+                <p><strong>解决方案：</strong>用自增版本号或时间戳。</p>
+                <pre>-- 悲观锁实现
+BEGIN;
+SELECT amount FROM account WHERE id = 1 FOR UPDATE;
+UPDATE account SET amount = amount - 100 WHERE id = 1;
+COMMIT;
+
+-- 乐观锁实现（版本号机制）
+SELECT id, amount, version FROM account WHERE id = 1;
+-- 返回：id=1, amount=500, version=5
+
+UPDATE account
+SET amount = 400, version = version + 1
+WHERE id = 1 AND version = 5;
+-- 如果 ROW_COUNT() = 0，说明版本号变了，需要重试</pre>`
+            },
+            {
+                title: "MySQL 8.0 新特性",
+                content: `<h3 style="margin: 16px 0 8px">MySQL 8.0 主要新特性</h3>
+                <ul>
+                    <li><strong>数据字典统一化</strong>：8.0 用事务型数据字典替代了 .frm 文件，所有元数据存储在 InnoDB 表中，DDL 操作原子性更好</li>
+                    <li><strong>原子 DDL</strong>：CREATE TABLE、ALTER TABLE 语句现在是原子操作，失败后全部回滚</li>
+                    <li><strong>默认字符集改为 utf8mb4</strong>：MySQL 中的 utf8 实际是阉割版（最多3字节，不支持 emoji），8.0 默认使用 utf8mb4</li>
+                    <li><strong>窗口函数</strong>：支持 ROW_NUMBER()、RANK()、DENSE_RANK()、LEAD()、LAG() 等</li>
+                    <li><strong>CTE（公用表表达式）</strong>：支持递归 CTE，让树形数据查询变得简单</li>
+                    <li><strong>隐藏索引</strong>：可以将索引标记为 invisible，方便测试索引是否真的有用</li>
+                    <li><strong>降序索引</strong>：真正支持 DESC 降序索引</li>
+                    <li><strong>角色管理</strong>：支持创建角色并授予用户，简化权限管理</li>
+                </ul>
+                <pre>-- 窗口函数示例
+SELECT
+    name,
+    department,
+    salary,
+    ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) AS rank
+FROM employees;
+
+-- 递归 CTE 示例：查询组织架构树
+WITH RECURSIVE org_tree AS (
+    SELECT id, name, parent_id, 1 AS level
+    FROM departments WHERE parent_id IS NULL
+    UNION ALL
+    SELECT d.id, d.name, d.parent_id, t.level + 1
+    FROM departments d
+    JOIN org_tree t ON d.parent_id = t.id
+)
+SELECT * FROM org_tree ORDER BY level, name;
+
+-- 隐藏索引
+ALTER TABLE orders ALTER INDEX idx_status INVISIBLE;
+-- 测试...（索引不生效）
+ALTER TABLE orders ALTER INDEX idx_status VISIBLE;  -- 恢复</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 面试加分</div>
+                    <p>提到 utf8 vs utf8mb4 的区别和窗口函数的具体用法。</p>
+                </div>`
+            },
+            {
+                title: "InnoDB 缓冲池与页管理",
+                content: `<h3 style="margin: 16px 0 8px">缓冲池（Buffer Pool）</h3>
+                <p>InnoDB 在内存中维护一个缓冲池，缓存热数据页，减少磁盘 IO。默认大小 128MB，可调整。</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>缓冲池区域</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>数据页缓存</td><td>缓存表数据和索引数据</td></tr>
+                            <tr><td>Insert Buffer</td><td>缓存非唯一辅助索引的插入操作</td></tr>
+                            <tr><td>Adaptive Hash Index</td><td>自适应哈希索引，加速等值查询</td></tr>
+                            <tr><td>Undo Page</td><td>回滚页，事务回滚用</td></tr>
+                            <tr><td>Lock Info</td><td>行锁信息</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：LRU 缓存淘汰算法</div>
+                    <p>InnoDB 使用改进的 LRU（最近最少使用）算法管理缓冲池：</p>
+                    <ul>
+                        <li><strong>传统 LRU</strong>：新页面插入链表头部，淘汰尾部</li>
+                        <li><strong>InnoDB 改进</strong>：将链表分为两部分
+                            <ul>
+                                <li>Young区域（前 5/8）：热数据，频繁访问</li>
+                                <li>Old 区域（后 3/8）：新读入的页，先在 Old 区</li>
+                            </ul>
+                        </li>
+                       <li><strong>预读机制</strong>：线性扫描可能触发顺序预读，随机访问触发随机预读</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">脏页刷新策略</h3>
+                <p>缓冲池中的数据页被修改后变成"脏页"，需要定期刷新到磁盘：</p>
+                <ul>
+                    <li><strong>Checkpoint</strong>：将脏页写入磁盘，缩短崩溃恢复时间</li>
+                    <li><strong>刷新策略</strong>：由专门的 Page Cleaner 线程处理</li>
+                    <li><strong>配置参数</strong>：<code>innodb_max_dirty_pages_pct</code> 控制脏页比例上限</li>
+                </ul>
+                <pre>-- 查看缓冲池状态
+SHOW ENGINE INNODB STATUS\G
+-- 查看缓冲池命中率
+SHOW STATUS LIKE 'Innodb_buffer_pool_%';</pre>
+                <div class="warning-box">
+                    <p><strong>⚠️ 生产注意：</strong>缓冲池过小会导致频繁换入换出（buffer pool churn），过大会导致交换空间使用。建议设置为可用内存的 60-80%。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Change Buffer</h3>
+                <p>对于非唯一辅助索引的修改，如果数据页不在缓冲池，InnoDB 会将修改缓存在 Change Buffer 中，而不是立即读取数据页。等数据页被读取时再合并（merge）。</p>
+                <pre>-- 关闭 Change Buffer（对唯一索引无效）
+SET GLOBAL innodb_change_buffering = 'none';
+
+-- 查看 Change Buffer 使用情况
+SHOW STATUS LIKE 'Innodb_buffer_pool_pages%';</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 面试重点</div>
+                    <p>Change Buffer 是 InnoDB 高并发写入的关键优化，特别适合写多读少的场景（如日志、流水表）。</p>
+                </div>`
+            },
+            {
+                title: "MySQL 性能压测与调优",
+                content: `<h3 style="margin: 16px 0 8px">压测工具</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>工具</th><th>特点</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>sysbench</td><td>高性能，支持 Lua脚本，高频压测推荐</td></tr>
+                            <tr><td>mysqlslap</td><td>MySQL 自带，简单场景可用</td></tr>
+                            <tr><td>tpcc-mysql</td><td>模拟 TPC-C 交易场景，电商类压测</td></tr>
+                            <tr><td>pt-query-digest</td><td>慢查询分析工具</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <pre># sysbench 压测示例
+sysbench /usr/share/sysbench/oltp_common.lua \
+  --threads=16 --time=60 \
+  prepare
+
+sysbench /usr/share/sysbench/oltp_read_only.lua \
+  --threads=16 --time=60 --events=0 \
+  run
+
+# tpcc 压测
+./tpcc-start localhost 3306 root "" 300 16 1000</pre>
+                <h3 style="margin: 16px 0 8px">关键性能指标</h3>
+                <ul>
+                    <li><strong>QPS（Queries Per Second）</strong>：每秒查询数，衡量查询性能</li>
+                    <li><strong>TPS（Transactions Per Second）</strong>：每秒事务数，衡量事务性能</li>
+                    <li><strong>响应时间</strong>：平均响应时间、95 分位、99 分位</li>
+                    <li><strong>连接数</strong>：确认是否有连接等待或连接耗尽</li>
+                </ul>
+                <div class="deep-box">
+                    <div class="deep-title">📐 深入：慢查询优化案例</div>
+                    <p>典型慢查询分析流程：</p>
+                    <pre>1. 开启慢查询日志
+   slow_query_log = 1
+   long_query_time = 1
+
+2. 使用 EXPLAIN 分析
+   EXPLAIN SELECT * FROM orders WHERE user_id = 100;
+
+3. 关键字段分析
+   - type: 是否有索引（ref/const最佳）
+   - key: 实际使用哪个索引
+   - rows: 扫描行数（越少越好）
+   - Extra: Using filesort/Using temporary → 需要优化
+
+4. 建立合适索引
+   CREATE INDEX idx_user_status ON orders(user_id, status);</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">配置参数调优</h3>
+                <pre>-- 推荐配置（8C32G）
+innodb_buffer_pool_size = 20G # 设为机器内存的60-80%
+innodb_log_file_size = 2G           # redo log 文件大小
+innodb_flush_log_at_trx_commit = 1  # 持久性最强
+innodb_flush_method = O_DIRECT       # 绕过系统缓存
+max_connections = 2000             # 根据业务调整</pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 调优原则</div>
+                    <p><strong>先业务后参数</strong>：先优化 SQL 和索引（业务层优化），再调整 MySQL 参数（参数层优化）。80% 的性能问题都可在业务层解决。</p>
+                </div>`
+            }
+        ];
+
+        let currentChapterIndex = 0;
+
+        function updateChapter() {
+            const chapter = chapters[currentChapterIndex];
+            document.getElementById('currentChapter').textContent = currentChapterIndex + 1;
+            document.getElementById('totalChapters').textContent = chapters.length;
+            document.getElementById('chapterNumber').textContent = currentChapterIndex + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('progressBar').style.width = ((currentChapterIndex + 1) / chapters.length * 100) + '%';
+
+            // 重新渲染 Mermaid 图表（章节内容是动态塞进来的,需要手动调用）
+            if (window.mermaid && typeof window.mermaid.run === 'function') {
+                const mermaidNodes = document.querySelectorAll('#cardContent pre.mermaid:not([data-processed="true"])');
+                if (mermaidNodes.length > 0) {
+                    window.mermaid.run({ nodes: mermaidNodes }).catch(err => console.error('Mermaid render error:', err));
+                }
+            }
+
+            document.getElementById('prevChapter').disabled = currentChapterIndex === 0;
+            document.getElementById('nextChapter').disabled = currentChapterIndex === chapters.length - 1;
+            document.getElementById('footerPrev').disabled = currentChapterIndex === 0;
+            document.getElementById('footerNext').disabled = currentChapterIndex === chapters.length - 1;
+
+            updateChapterIndexList();
+            initCodeTabs();
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+        }
+
+        function updateChapterIndexList() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, idx) => `
+                <div class="chapter-index-item ${idx === currentChapterIndex ? 'active' : ''}" onclick="jumpToChapter(${idx})">
+                    <span class="idx">${idx + 1}</span>
+                    ${ch.title}
+                </div>
+            `).join('');
+        }
+
+        function jumpToChapter(idx) {
+            currentChapterIndex = idx;
+            updateChapter();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toggleChapterIndex();
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapterIndex + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapterIndex = newIndex;
+                updateChapter();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') navigateChapter(-1);
+            if (e.key === 'ArrowRight') navigateChapter(1);
+        });
+
+        // 代码标签页切换
+        function initCodeTabs() {
+            document.querySelectorAll('.code-tabs').forEach(tabs => {
+                const btns = tabs.querySelectorAll('.code-tab-btn');
+                const contents = tabs.querySelectorAll('.code-tab-content');
+                btns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = btn.dataset.tab;
+                        btns.forEach(b => b.classList.toggle('active', b === btn));
+                        contents.forEach(c => c.classList.toggle('active', c.dataset.tab === target));
+                    });
+                });
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        updateChapter();
+        initCodeTabs();
+    </script>
+</body>
+</html>

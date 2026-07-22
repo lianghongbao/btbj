@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度解析 Nacos - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 32px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .nacos-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #29FDD8 0%, #00C3CC 50%, #0096A1 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(41, 253, 216, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #29FDD8;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #29FDD8, #00C3CC);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            font-size: 0.7rem;
+            color: #005566;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+            font-weight: 600;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #005566;
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-btn:disabled:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: #D0F0E4;
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="nacos-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">注册</div>
+                    <div class="medal-number">N</div>
+                    <div class="medal-text">配置中心</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                Nacos
+            </div>
+            <h1 class="module-title">深度解析 Nacos</h1>
+            <p class="module-subtitle">服务发现 · 配置管理 · 注册中心 · 动态配置 · 集群部署</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">45</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">14</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">3</div>
+                    <div class="stat-label">核心特性</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">14</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">Nacos 基础概念</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · Nacos 系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "Nacos 基础概念",
+                content: `<p><strong>Nacos</strong>（Dynamic Naming and Configuration Service）是一个更易于构建云原生应用的动态服务发现、配置管理和服务管理平台。由阿里巴巴开源，广泛应用于微服务架构。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>如果把微服务系统比作一个大型小区，Nacos 就像是物业管理处。它不仅记录每栋楼（服务）的位置（注册发现），还管理各种公告和通知（配置管理）。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">为什么需要 Nacos？</h3>
+                <ul>
+                    <li><strong>服务治理</strong>：解决微服务架构中服务注册与发现的问题</li>
+                    <li><strong>配置中心</strong>：集中管理配置，实现配置的热更新和动态切换</li>
+                    <li><strong>多环境支持</strong>：支持命名空间隔离不同环境（dev/test/prod）</li>
+                    <li><strong>高可用</strong>：支持集群部署，保证高可用性</li>
+                    <li><strong>可视化</strong>：提供 Web 控制台，运维友好</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Nacos 架构图</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                      Nacos Cluster                              │
+│  ┌───────────────┐  ┌───────────────┐  ┌───────────────┐       │
+│  │   Nacos-1     │  │   Nacos-2     │  │   Nacos-3     │       │
+│  │ (Leader/Follower) │ │ (Leader/Follower) │ │ (Leader/Follower) │       │
+│  └───────┬───────┘  └───────┬───────┘  └───────┬───────┘       │
+│          │                  │                  │                  │
+│          └──────────────────┼──────────────────┘                  │
+│                             │                                     │
+└─────────────────────────────┼─────────────────────────────────────┘
+                              │
+          ┌───────────────────┼───────────────────┐
+          │                   │                   │
+          ▼                   ▼                   ▼
+    ┌───────────┐       ┌───────────┐       ┌───────────┐
+    │ Provider  │       │ Provider  │       │ Provider  │
+    │  服务提供者  │       │  服务提供者  │       │  服务提供者  │
+    └─────┬─────┘       └─────┬─────┘       └─────┬─────┘
+          │                   │                   │
+          └───────────────────┼───────────────────┘
+                              │
+    ┌─────────────────────────┼─────────────────────────┐
+    │                         ▼                         │
+    │                   ┌───────────┐                   │
+    │                   │ Consumer  │                   │
+    │                   │  服务消费者  │                   │
+    │                   └───────────┘                   │
+    └─────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">Nacos 核心特性</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特性</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>服务注册与发现</td><td>支持临时/非临时实例，AP/CP 双模式</td></tr>
+                            <tr><td>配置管理</td><td>配置变更监听，热更新，多环境隔离</td></tr>
+                            <tr><td>动态 DNS</td><td>基于权重路由，流量管理</td></tr>
+                            <tr><td>服务健康检测</td><td>心跳机制，自动下线不健康实例</td></tr>
+                            <tr><td>多语言支持</td><td>Java、Go、Python、Node.js 等</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 Nacos vs Eureka vs Consul</div>
+                    <p>Nacos 同时支持服务发现和配置管理，Eureka 只支持服务发现，Consul 配置管理能力强但服务发现功能弱。</p>
+                </div>`
+            },
+            {
+                title: "服务注册与发现",
+                content: `<p><strong>服务注册与发现</strong>是微服务架构的基础，Nacos 提供了完整的服务治理能力，支持临时实例和非临时实例，AP 和 CP 两种一致性模式。</p>
+                <div class="info-box">
+                    <p><strong>💡 问题引出：</strong>微服务架构中，服务提供者的地址可能随时变化（扩容、缩容、故障）。消费者不可能硬编码服务地址，需要一个"电话本"来动态查询——这就是服务发现。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">服务注册流程</h3>
+                <pre><code>服务提供者启动：
+┌─────────────────────────────────────────────────────────────┐
+│ 1. 服务启动，向 Nacos Server 发送注册请求                     │
+│    POST /nacos/v1/ns/instance                               │
+│    {                                                         │
+│      serviceName: "order-service",                          │
+│      ip: "192.168.1.100",                                   │
+│      port: 8080                                             │
+│    }                                                         │
+│                                                              │
+│ 2. Nacos Server 保存服务实例信息到内存                        │
+│                                                              │
+│ 3. Nacos Server 向该服务实例发送心跳检测请求                   │
+│                                                              │
+│ 4. 定时剔除超时未响应的实例                                   │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">服务发现流程</h3>
+                <pre><code>服务消费者查询：
+┌─────────────────────────────────────────────────────────────┐
+│ 1. 消费者启动时从 Nacos 获取服务实例列表                      │
+│    GET /nacos/v1/ns/instance/list?serviceName=order-service │
+│                                                              │
+│ 2. Nacos 返回可用的服务实例列表：                            │
+│    [                                                          │
+│      {ip: "192.168.1.100", port: 8080, weight: 1},        │
+│      {ip: "192.168.1.101", port: 8080, weight: 1}           │
+│    ]                                                          │
+│                                                              │
+│ 3. 消费者根据负载均衡策略选择实例调用                         │
+│                                                              │
+│ 4. 消费者定时（每30秒）从 Nacos 刷新服务列表                   │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">AP vs CP 模式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模式</th><th>特点</th><th>适用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>AP（默认）</td><td>高可用，分区容错</td><td>大多数注册中心场景</td></tr>
+                            <tr><td>CP</td><td>强一致性</td><td>配置中心、分布式锁</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Go SDK 使用示例</h3>
+                <pre><code>import "github.com/nacos-group/nacos-sdk-go/v2/clients"
+import "github.com/nacos-group/nacos-sdk-go/v2/clients/naming_client"
+import "github.com/nacos-group/nacos-sdk-go/v2/model"
+import "github.com/nacos-group/nacos-sdk-go/v2/common/constant"
+
+func main() {
+    // 创建客户端配置
+    sc := []constant.ServerConfig{
+        *constant.NewServerConfig("127.0.0.1", 8848),
+    }
+    cc := constant.NewClientConfig(
+        constant.WithNamespaceId(""),
+        constant.WithTimeoutMs(5000),
+    )
+
+    // 创建命名服务客户端
+    namingClient, _ := clients.NewNamingClient(
+        vo.NacosClientParam{
+            ServerConfigs: sc,
+            ClientConfig:  cc,
+        },
+    )
+
+    // 注册服务实例
+    err := namingClient.RegisterInstance(vo.RegisterInstanceParam{
+        Ip:          "192.168.1.100",
+        Port:        8080,
+        ServiceName: "order-service",
+        Weight:      1.0,
+        Enable:      true,
+        Healthy:     true,
+    })
+
+    // 查询服务实例
+    instances, _ := namingClient.SelectInstances(vo.SelectInstancesParam{
+        ServiceName: "order-service",
+        HealthyOnly: true,
+    })
+}</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 临时实例 vs 非临时实例</div>
+                    <p>临时实例：注册中心不保存实例列表，客户端定时续约（心跳），服务端剔除超时不续约的实例。<br>
+                    非临时实例：服务端保存实例列表，客户端不需要续约，服务端主动检测。</p>
+                </div>`
+            },
+            {
+                title: "配置中心详解",
+                content: `<p><strong>配置中心</strong>是 Nacos 的另一核心功能，解决分布式配置分散、难以管理、无法热更新的问题。</p>
+                <div class="info-box">
+                    <p><strong>💡 问题背景：</strong>传统模式下，配置写在本地文件或代码中，改配置需要重启服务。配置中心将配置抽离出来，支持动态修改、热更新。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">配置管理架构</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    Nacos 配置中心                              │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │                   配置存储层                           │   │
+│  │   ├── dev 环境配置                                     │   │
+│  │   ├── test 环境配置                                    │   │
+│  │   └── prod 环境配置                                    │   │
+│  └─────────────────────────────────────────────────────────┘   │
+│                              │                                 │
+│         ┌───────────────────┼───────────────────┐             │
+│         ▼                   ▼                   ▼             │
+│  ┌───────────┐       ┌───────────┐       ┌───────────┐        │
+│  │  应用 A   │       │  应用 B   │       │  应用 C   │        │
+│  │  (dev)    │       │  (dev)    │       │  (dev)    │        │
+│  └───────────┘       └───────────┘       └───────────┘        │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">配置管理核心概念</h3>
+                <ul>
+                    <li><strong>Data ID</strong>：配置的唯一标识，通常使用 <code>应用名.yaml</code> 或 <code>应用名.properties</code> 格式，如 <code>order-service.yaml</code></li>
+                    <li><strong>Group</strong>：配置分组，用于区分不同用途的配置，默认 DEFAULT_GROUP</li>
+                    <li><strong>Namespace</strong>：命名空间，用于隔离不同环境，如 dev/test/prod</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">Go 集成示例</h3>
+                <pre><code>import (
+    "fmt"
+    "github.com/nacos-group/nacos-sdk-go/v2/clients"
+    "github.com/nacos-group/nacos-sdk-go/v2/clients/config_client"
+    "github.com/nacos-group/nacos-sdk-go/v2/vo"
+)
+
+func main() {
+    // 创建配置客户端
+    cc := constant.NewClientConfig(
+        constant.WithNamespaceId("dev"),
+        constant.WithTimeoutMs(5000),
+    )
+    sc := []constant.ServerConfig{*constant.NewServerConfig("127.0.0.1", 8848)}
+
+    configClient, _ := clients.NewConfigClient(
+        vo.NacosClientParam{
+            ServerConfigs: sc,
+            ClientConfig:  cc,
+        },
+    )
+
+    // 发布配置
+    configClient.PublishConfig(vo.ConfigParam{
+        DataId:  "order-service.yaml",
+        Group:   "DEFAULT_GROUP",
+        Content: "timeout: 3000\nurl: http://inventory-service",
+    })
+
+    // 监听配置变更
+    configClient.ListenConfig(vo.ConfigParam{
+        DataId:  "order-service.yaml",
+        Group:   "DEFAULT_GROUP",
+        OnChange: func(namespace, group, dataId, data string) {
+            fmt.Println("配置变更:", data)
+        },
+    })
+}</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 配置优先级</div>
+                    <p>单个配置优先级（从高到低）：<br>
+                    1. 命名空间 + 分组 + DataId<br>
+                    2. 分组 + DataId<br>
+                    3. DataId</p>
+                </div>`
+            },
+            {
+                title: "Nacos Open API",
+                content: `<p>Nacos 提供了丰富的 Open API，可以用于服务注册、发现、配置管理等操作。</p>
+                <div class="info-box">
+                    <p><strong>💡 API 基础：</strong>Nacos API 采用 RESTful 风格，默认端口 8848。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">服务注册 API</h3>
+                <pre><code># 注册临时实例
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/ns/instance' \
+  -d 'serviceName=order-service' \
+  -d 'ip=192.168.1.100' \
+  -d 'port=8080' \
+  -d 'clusterName=DEFAULT'
+
+# 注册持久实例
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/ns/instance' \
+  -d 'serviceName=order-service' \
+  -d 'ip=192.168.1.100' \
+  -d 'port=8080' \
+  -d 'clusterName=DEFAULT' \
+  -d 'ephemeral=false'
+
+# 注销实例
+curl -X DELETE 'http://127.0.0.1:8848/nacos/v1/ns/instance' \
+  -d 'serviceName=order-service' \
+  -d 'ip=192.168.1.100' \
+  -d 'port=8080'</code></pre>
+                <h3 style="margin: 16px 0 8px">服务发现 API</h3>
+                <pre><code># 查询实例列表
+curl 'http://127.0.0.1:8848/nacos/v1/ns/instance/list?serviceName=order-service'
+
+# 查询实例详情
+curl 'http://127.0.0.1:8848/nacos/v1/ns/instance?serviceName=order-service&ip=192.168.1.100&port=8080'
+
+# 查询服务详情
+curl 'http://127.0.0.1:8848/nacos/v1/ns/service?serviceName=order-service'</code></pre>
+                <h3 style="margin: 16px 0 8px">配置管理 API</h3>
+                <pre><code># 发布配置
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/cs/configs' \
+  -d 'dataId=order-service.yaml' \
+  -d 'group=DEFAULT_GROUP' \
+  -d 'content=spring.application.name=order-service\nserver.port=8080'
+
+# 获取配置
+curl 'http://127.0.0.1:8848/nacos/v1/cs/configs?dataId=order-service.yaml&group=DEFAULT_GROUP'
+
+# 删除配置
+curl -X DELETE 'http://127.0.0.1:8848/nacos/v1/cs/configs?dataId=order-service.yaml&group=DEFAULT_GROUP'
+
+# 监听配置变更
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/cs/configs/listener' \
+  -d 'dataId=order-service.yaml&group=DEFAULT_GROUP&contentMD5=xxx'</code></pre>
+                <h3 style="margin: 16px 0 8px">服务管理 API</h3>
+                <pre><code># 查询所有服务
+curl 'http://127.0.0.1:8848/nacos/v1/ns/service/list?pageNo=1&pageSize=100'
+
+# 查询实例数
+curl 'http://127.0.0.1:8848/nacos/v1/ns/instance/count?serviceName=order-service'
+
+# 更新实例权重
+curl -X PUT 'http://127.0.0.1:8848/nacos/v1/ns/instance/metadata' \
+  -d 'serviceName=order-service&ip=192.168.1.100&port=8080&weight=2'</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 健康检查机制</div>
+                    <p>Nacos 支持三种健康检查方式：<br>
+                    1. TCP：检测端口连通性<br>
+                    2. HTTP：检测 HTTP 接口返回状态<br>
+                    3. MySQL：检测 MySQL 连接</p>
+                </div>`
+            },
+            {
+                title: "Nacos 心跳机制",
+                content: `<p>Nacos 通过心跳机制来检测服务实例的健康状态，确保只有健康的实例被调用。</p>
+                <div class="info-box">
+                    <p><strong>💡 心跳原理：</strong>客户端定时向服务端发送心跳，服务端记录最后一次心跳时间，超时则判定为不健康。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">心跳流程</h3>
+                <pre><code>临时实例心跳流程：
+┌─────────────────────────────────────────────────────────────┐
+│                     Nacos Server                             │
+│  ┌─────────────────────────────────────────────────────────┐ │
+│  │  已注册服务表                                            │ │
+│  │  ┌─────────────────────────────────────────────────────┐│ │
+│  │  │ order-service                                       ││ │
+│  │  │   ├── IP: 192.168.1.100:8080  (lastBeat: 12:00:05) ││ │
+│  │  │   └── IP: 192.168.1.101:8080  (lastBeat: 12:00:02) ││ │
+│  │  └─────────────────────────────────────────────────────┘│ │
+│  └─────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+                              ▲
+                              │ 心跳（每5秒）
+                              │
+         ┌────────────────────┴────────────────────┐
+         │                                     │
+    ┌───────────┐                          ┌───────────┐
+    │ Provider1 │                          │ Provider2 │
+    │ 192.168.1.100 │                          │ 192.168.1.101 │
+    └───────────┘                          └───────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">心跳配置参数</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>参数</th><th>默认值</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>heartbeat.interval</td><td>5000ms</td><td>客户端心跳间隔（所有语言通用）</td></tr>
+                            <tr><td>heartbeat.timeout</td><td>15000ms</td><td>心跳超时时间</td></tr>
+                            <tr><td>ip-delete.timeout</td><td>30000ms</td><td>超时剔除时间</td></tr>
+                            <tr><td>distro.sync.timeout</td><td>3000ms</td><td>同步超时时间</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">实例状态流转</h3>
+                <pre><code>实例状态机：
+
+    ┌─────────┐
+    │  START  │
+    └────┬────┘
+         │ 注册
+         ▼
+    ┌─────────┐     心跳超时      ┌─────────┐
+    │ HEALTHY │ ──────────────► │ UNHEALTH │
+    └────┬─────┘                  └────┬─────┘
+         │                             │
+         │    心跳恢复                 │ 注销
+         │ ◄───────────────────────────┘
+         │
+         ▼
+    ┌─────────┐
+    │ REMOVED │
+    └─────────┘</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 健康检查配置</div>
+                    <p>Go SDK 中通过 ClientConfig 配置心跳间隔：<br>
+                    <code>constant.WithHeartBeatInterval(time.Second)</code></p>
+                </div>`
+            },
+            {
+                title: "命名空间与分组",
+                content: `<p>Nacos 通过<strong>命名空间（Namespace）</strong>和<strong>分组（Group）</strong>实现配置和服务的逻辑隔离，支持多环境、多业务线隔离。</p>
+                <div class="info-box">
+                    <p><strong>💡 隔离层级：</strong>Namespace > Group > DataId/ServiceName。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">多环境隔离</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    Nacos 实例                                     │
+│                                                              │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌────────────┐ │
+│  │   dev (命名空间)   │  │  test (命名空间)  │  │  prod     │ │
+│  │  ┌────────────┐  │  │  ┌────────────┐  │  │ (命名空间)  │ │
+│  │  │ order-svc  │  │  │  │ order-svc  │  │  │            │ │
+│  │  │ user-svc   │  │  │  │ user-svc   │  │  │ order-svc  │ │
+│  │  │ goods-svc  │  │  │  │ goods-svc  │  │  │ user-svc   │ │
+│  │  └────────────┘  │  │  └────────────┘  │  │ goods-svc  │ │
+│  └──────────────────┘  └──────────────────┘  └────────────┘ │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">业务线分组</h3>
+                <pre><code># 交易业务线配置
+命名空间: prod
+分组: TRADE_GROUP
+├── order-service.yaml
+├── payment-service.yaml
+└── settlement-service.yaml
+
+# 基础服务配置
+命名空间: prod
+分组: BASE_GROUP
+├── user-service.yaml
+├── sms-service.yaml
+└── email-service.yaml</code></pre>
+                <h3 style="margin: 16px 0 8px">配置访问示例</h3>
+                <pre><code># 通过 Open API 指定命名空间和分组
+curl 'http://127.0.0.1:8848/nacos/v1/cs/configs?dataId=order-service.yaml&group=DEFAULT_GROUP&namespaceId=dev'
+
+# Go 配置命名空间和分组
+cc := constant.NewClientConfig(
+    constant.WithNamespaceId("dev"),  // 命名空间 ID
+    constant.WithGroup("DEFAULT_GROUP"),
+)</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <p>1. 环境隔离用命名空间（dev/test/prod）<br>
+                    2. 业务线隔离用分组（TRADE_GROUP、BASE_GROUP）<br>
+                    3. 服务发现和配置管理使用相同的隔离策略</p>
+                </div>`
+            },
+            {
+                title: "Nacos 集群部署",
+                content: `<p>Nacos 支持集群部署，保证高可用性。集群模式下，各节点通过一致性协议（Raft 或 民主协商）保持数据同步。</p>
+                <div class="info-box">
+                    <p><strong>💡 集群架构：</strong>Nacos 使用 Leader-Follower 模式，Leader 负责处理写请求，Follower 参与选举和数据同步。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">集群模式说明</h3>
+                <pre><code>Nacos Cluster (3节点):
+┌─────────────────────────────────────────────────────────────┐
+│                                                              │
+│    ┌─────────┐     ┌─────────┐     ┌─────────┐            │
+│    │ Leader  │ ◄── │Follower │ ──► │Follower │            │
+│    │ Node-1  │     │ Node-2  │     │ Node-3  │            │
+│    └────┬────┘     └────┬────┘     └────┬────┘            │
+│         │              │              │                   │
+│         └──────────────┼──────────────┘                   │
+│                        │                                   │
+│              ┌─────────┴─────────┐                        │
+│              │  数据同步 (Raft)   │                        │
+│              └───────────────────┘                        │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">集群配置示例</h3>
+                <pre><code># cluster.conf - 集群节点配置
+192.168.1.101:8848
+192.168.1.102:8848
+192.168.1.103:8848
+
+# Nacos Server 配置（standalone.conf 或 cluster.conf）
+# 嵌入式存储（单机/开发环境推荐）
+nacos.standalone=true
+
+# 生产环境使用 MySQL 存储
+nacos.database.driver=mysql
+nacos.database.url=jdbc:mysql://192.168.1.100:3306/nacos_config
+nacos.database.username=nacos
+nacos.database.password=nacos</code></pre>
+                <h3 style="margin: 16px 0 8px">生产环境部署建议</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>配置项</th><th>建议值</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>节点数量</td><td>≥ 3</td><td>奇数节点保证选举正常</td></tr>
+                            <tr><td>存储方式</td><td>MySQL</td><td>保证数据持久化</td></tr>
+                            <tr><td>JVM 内存</td><td>≥ 2GB</td><td>生产环境推荐 4GB+</td></tr>
+                            <tr><td>选举超时</td><td>5000ms</td><td>Raft 选举超时时间</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">客户端连接集群</h3>
+                <pre><code># Go 客户端配置多个地址
+sc := []constant.ServerConfig{
+    *constant.NewServerConfig("192.168.1.101", 8848),
+    *constant.NewServerConfig("192.168.1.102", 8848),
+    *constant.NewServerConfig("192.168.1.103", 8848),
+}
+cc := constant.NewClientConfig(
+    constant.WithNamespaceId("dev"),
+)
+
+namingClient, _ := clients.NewNamingClient(
+    vo.NacosClientParam{
+        ServerConfigs: sc,
+        ClientConfig:  cc,
+    },
+)</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 集群脑裂问题</div>
+                    <p>网络分区时可能出现脑裂，Nacos 通过 Raft 协议保证大多数节点投票才能成为 Leader，避免双主问题。</p>
+                </div>`
+            },
+            {
+                title: "Nacos 配置持久化",
+                content: `<p>Nacos 默认使用嵌入式数据库存储配置，集群模式下需要配置外部 MySQL 数据库保证数据共享。</p>
+                <div class="info-box">
+                    <p><strong>💡 持久化原因：</strong>嵌入式数据库无法跨节点共享，集群模式下各节点数据可能不一致。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">MySQL 持久化配置</h3>
+                <pre><code># 1. 创建 MySQL 数据库
+mysql -u root -p -e "CREATE DATABASE nacos_config CHARACTER SET utf8 COLLATE utf8_general_ci;"
+
+# 2. 执行初始化脚本
+mysql -u root -p nacos_config < /opt/nacos/conf/nacos-mysql.sql
+
+# 3. 配置 Nacos 数据库连接（conf/application.properties）
+nacos.database.driver=mysql
+nacos.database.url=jdbc:mysql://localhost:3306/nacos_config?characterEncoding=utf8
+nacos.database.username=nacos
+nacos.database.password=nacos_password
+nacos.database.pool.config.max-active=20
+nacos.database.pool.config.min-idle=5</code></pre>
+                <h3 style="margin: 16px 0 8px">核心数据表说明</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>表名</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>config_info</td><td>配置信息表</td></tr>
+                            <tr><td>config_info_aggr</td><td>配置聚合表</td></tr>
+                            <tr><td>config_info_beta</td><td>灰度配置表</td></tr>
+                            <tr><td>config_info_tag</td><td>配置标签表</td></tr>
+                            <tr><td>config_history</td><td>配置历史表</td></tr>
+                            <tr><td>service_registry</td><td>服务注册表</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">配置历史管理</h3>
+                <pre><code># 查看配置变更历史
+curl 'http://127.0.0.1:8848/nacos/v1/cs/history/list?dataId=order-service.yaml&group=DEFAULT_GROUP&namespaceId=dev'
+
+# 回滚配置
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/cs/history/rollback' \
+  -d 'dataId=order-service.yaml' \
+  -d 'group=DEFAULT_GROUP' \
+  -d 'namespaceId=dev' \
+  -d 'tenant=' \
+  -d 'batchId=123'</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 配置文件监控</div>
+                    <p>Nacos 提供配置变更的实时监控，可以通过 Open API 监听配置变化，实现配置热更新。</p>
+                </div>`
+            },
+            {
+                title: "服务元数据与权重",
+                content: `<p>Nacos 支持为服务实例设置<strong>元数据（Metadata）</strong>和<strong>权重（Weight）</strong>，用于灰度发布、流量控制等场景。</p>
+                <div class="info-box">
+                    <p><strong>💡 元数据用途：</strong>标签信息，用于服务路由、灰度匹配等。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">元数据配置</h3>
+                <pre><code># 注册时附带元数据
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/ns/instance' \
+  -d 'serviceName=order-service' \
+  -d 'ip=192.168.1.100' \
+  -d 'port=8080' \
+  -d 'clusterName=DEFAULT' \
+  -d 'metadata={"version":"v1","region":"bj","env":"prod"}'
+
+# Go 配置元数据
+cc := constant.NewClientConfig(
+    constant.WithMetadata(map[string]string{
+        "version": "v1",
+        "region":  "bj",
+    }),
+)</code></pre>
+                <h3 style="margin: 16px 0 8px">权重配置</h3>
+                <pre><code># 设置实例权重（0-1之间，0表示禁用）
+curl -X PUT 'http://127.0.0.1:8848/nacos/v1/ns/instance/metadata' \
+  -d 'serviceName=order-service' \
+  -d 'ip=192.168.1.100' \
+  -d 'port=8080' \
+  -d 'weight=0.5'
+
+# 权重为0的实例不会被调用，用于灰度发布
+# 权重为1.0 = 100%流量
+# 权重为0.5 = 50%流量
+# 权重为0 = 不路由流量</code></pre>
+                <h3 style="margin: 16px 0 8px">负载均衡权重策略</h3>
+                <pre><code>实例权重配置：
+┌─────────────────────────────────────────────────────────────┐
+│  order-service                                             │
+│  ┌─────────────────────────────────────────────────────┐ │
+│  │ Node-1: weight=1.0  ──────► 50% 流量                │ │
+│  │ Node-2: weight=0.5  ──────► 25% 流量               │ │
+│  │ Node-3: weight=0.5  ──────► 25% 流量               │ │
+│  └─────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 灰度发布场景</div>
+                    <p>1. 新版本部署时，先设置权重为 0<br>
+                    2. 逐步调高权重，观察系统表现<br>
+                    3. 确认无问题后，关闭旧版本</p>
+                </div>`
+            },
+            {
+                title: "Nacos 与 Go 集成",
+                content: `<p>Nacos 官方提供 Go SDK（nacos-sdk-go），支持服务发现和配置管理，方便 Go 项目集成 Nacos。</p>
+                <div class="info-box">
+                    <p><strong>💡 依赖安装：</strong>使用 go mod 管理依赖，nacos-sdk-go 支持 Nacos 2.x 协议。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">依赖配置</h3>
+                <pre><code>go get github.com/nacos-group/nacos-sdk-go/v2@latest</code></pre>
+                <h3 style="margin: 16px 0 8px">服务发现示例</h3>
+                <pre><code>package main
+
+import (
+    "fmt"
+    "github.com/nacos-group/nacos-sdk-go/v2/clients"
+    "github.com/nacos-group/nacos-sdk-go/v2/clients/naming_client"
+    "github.com/nacos-group/nacos-sdk-go/v2/vo"
+)
+
+type OrderService struct {
+    namingClient naming_client.INamingClient
+}
+
+func NewOrderService() (*OrderService, error) {
+    cc := constant.NewClientConfig(
+        constant.WithNamespaceId("dev"),
+        constant.WithTimeoutMs(5000),
+    )
+    sc := []constant.ServerConfig{
+        *constant.NewServerConfig("127.0.0.1", 8848),
+    }
+
+    cli, err := clients.NewNamingClient(
+        vo.NacosClientParam{
+            ServerConfigs: sc,
+            ClientConfig:  cc,
+        },
+    )
+    return &OrderService{namingClient: cli}, err
+}
+
+func (s *OrderService) GetInstances() {
+    instances, err := s.namingClient.SelectInstances(vo.SelectInstancesParam{
+        ServiceName: "inventory-service",
+        HealthyOnly:  true,
+    })
+    if err != nil {
+        panic(err)
+    }
+    for _, inst := range instances {
+        fmt.Printf("Instance: %s:%d\\n", inst.Ip, inst.Port)
+    }
+}</code></pre>
+                <h3 style="margin: 16px 0 8px">配置管理示例</h3>
+                <pre><code>package main
+
+import (
+    "fmt"
+    "github.com/nacos-group/nacos-sdk-go/v2/clients"
+    "github.com/nacos-group/nacos-sdk-go/v2/vo"
+)
+
+type ConfigService struct {
+    configClient clients.IConfigClient
+}
+
+func NewConfigService() (*ConfigService, error) {
+    cc := constant.NewClientConfig(
+        constant.WithNamespaceId("dev"),
+        constant.WithTimeoutMs(5000),
+    )
+    sc := []constant.ServerConfig{
+        *constant.NewServerConfig("127.0.0.1", 8848),
+    }
+
+    cli, err := clients.NewConfigClient(
+        vo.NacosClientParam{
+            ServerConfigs: sc,
+            ClientConfig:  cc,
+        },
+    )
+    return &ConfigService{configClient: cli}, err
+}
+
+func (s *ConfigService) GetConfig(dataId, group string) {
+    content, err := s.configClient.GetConfig(vo.ConfigParam{
+        DataId: dataId,
+        Group:  group,
+    })
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("Config:", content)
+}
+
+func (s *ConfigService) ListenConfig(dataId, group string) {
+    err := s.configClient.ListenConfig(vo.ConfigParam{
+        DataId: dataId,
+        Group:  group,
+        OnChange: func(namespace, group, dataId, data string) {
+            fmt.Println("Config changed:", data)
+        },
+    })
+    if err != nil {
+        panic(err)
+    }
+}</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 自动注册与注销</div>
+                    <p>Go 应用需要手动调用注册和注销方法，建议在启动和关闭时分别处理。</p>
+                </div>`
+            },
+            {
+                title: "Nacos 高可用设计",
+                content: `<p>Nacos 通过多种机制保证系统的高可用性，包括服务健康检测、故障转移、配置一致性和数据备份。</p>
+                <div class="info-box">
+                    <p><strong>💡 高可用关键：</strong>服务发现和配置管理都是核心功能，任何中断都会影响整个系统。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">故障检测与转移</h3>
+                <pre><code>故障检测流程：
+┌─────────────────────────────────────────────────────────────┐
+│  节点故障检测                                               │
+│                                                              │
+│  1. Nacos 集群通过 Raft 协议保持心跳                         │
+│  2. Leader 节点定期向 Follower 发送心跳                       │
+│  3. 超时未响应，触发选举流程                                 │
+│  4. 新的 Leader 被选出，继续处理请求                         │
+│                                                              │
+│  选举超时时间：                                             │
+│  - electionTimeoutMs: 5000ms                                │
+│  - heartbeatIntervalMs: 2000ms                              │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <h3 style="margin: 16px 0 8px">客户端容错</h3>
+                <pre><code>// Go 客户端配置多个 Nacos 服务器地址
+sc := []constant.ServerConfig{
+    *constant.NewServerConfig("192.168.1.101", 8848),
+    *constant.NewServerConfig("192.168.1.102", 8848),
+    *constant.NewServerConfig("192.168.1.103", 8848),
+}
+
+// SDK 客户端自动重试
+namingClient, _ := clients.NewNamingClient(
+    vo.NacosClientParam{
+        ServerConfigs: sc,
+        ClientConfig:  cc,
+    },
+)
+// 自动尝试连接列表中的服务器</code></pre>
+                <h3 style="margin: 16px 0 8px">数据备份策略</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>备份类型</th><th>频率</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>MySQL 全量备份</td><td>每日</td><td>备份 config_info 等核心表</td></tr>
+                            <tr><td>增量备份</td><td>每小时</td><td>备份变更数据</td></tr>
+                            <tr><td>服务注册快照</td><td>定期</td><td>保存服务注册信息</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">容灾演练建议</h3>
+                <ul>
+                    <li>定期进行主节点故障演练</li>
+                    <li>验证网络分区时的集群行为</li>
+                    <li>测试客户端重连机制</li>
+                    <li>验证数据恢复流程</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 SLA 目标</div>
+                    <p>生产环境 Nacos 集群应达到：<br>
+                    - 可用性：99.95%<br>
+                    - 注册延迟：< 1s<br>
+                    - 配置变更生效：< 3s</p>
+                </div>`
+            },
+            {
+                title: "配置中心最佳实践",
+                content: `<p>配置中心的使用有一些最佳实践，可以提高系统的可维护性和稳定性。</p>
+                <div class="info-box">
+                    <p><strong>💡 核心原则：</strong>配置和代码分离、敏感信息加密、分环境管理。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">配置组织结构</h3>
+                <pre><code>命名空间: prod
+├── 分组: DEFAULT_GROUP
+│   ├── order-service.yaml       # 订单服务配置
+│   ├── payment-service.yaml     # 支付服务配置
+│   └── inventory-service.yaml   # 库存服务配置
+├── 分组: BASE_GROUP
+│   ├── mysql-config.yaml        # 数据库通用配置
+│   ├── redis-config.yaml        # Redis 配置
+│   └── apollo-switch.yaml       # 开关配置
+└── 分组: SHARE_GROUP
+    ├── actuator.yaml            # 监控配置
+    └── logger.yaml              # 日志配置</code></pre>
+                <h3 style="margin: 16px 0 8px">敏感配置管理</h3>
+                <pre><code># 使用 Secret 存储敏感配置
+# Nacos Console -> 配置管理 -> Secret
+
+# 支持加密存储的配置项：
+# - 数据库密码
+# - API 密钥
+# - 第三方认证信息
+
+# 本地加密示例（实际使用时由 SDK 解密）
+password: AES(\${encrypted_password})</code></pre>
+                <h3 style="margin: 16px 0 8px">配置变更流程</h3>
+                <pre><code>配置变更审批流程：
+┌─────────────────────────────────────────────────────────────┐
+│  1. 开发环境配置 → 测试验证                                 │
+│  2. 测试环境配置 → 预发布验证                               │
+│  3. 生产环境配置 → 变更审批 → 发布                          │
+│                                                              │
+│  生产环境建议：                                             │
+│  - 开启配置变更告警                                         │
+│  - 记录变更历史                                             │
+│  - 配置回滚预案                                             │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 配置监控</div>
+                    <p>监控配置变更：<br>
+                    - 订阅配置变更事件<br>
+                    - 记录配置版本<br>
+                    - 统计配置查询频率</p>
+                </div>`
+            },
+            {
+                title: "面试重点总结",
+                content: `<p>本章节汇总 Nacos 面试中最常问的核心问题。</p>
+                <h3 style="margin: 16px 0 8px">Q1：Nacos 和 Eureka 的区别？</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>Nacos</th><th>Eureka</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>功能</td><td>服务发现 + 配置中心</td><td>仅服务发现</td></tr>
+                            <tr><td>一致性</td><td>AP/CP 可切换</td><td>仅 AP</td></tr>
+                            <tr><td>配置管理</td><td>支持</td><td>不支持</td></tr>
+                            <tr><td>多语言</td><td>支持（Open API）</td><td>主要 Java（Eureka 已停止维护）</td></td></tr>
+                            <tr><td>运维</td><td>有 Web 控制台</td><td>有 Web 控制台</td></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">Q2：Nacos 的注册流程？</h3>
+                <p>1. 服务启动时向 Nacos Server 发送注册请求<br>
+                2. Nacos Server 保存实例信息到内存<br>
+                3. Nacos Server 向服务实例发送心跳检测<br>
+                4. 超时未响应则剔除实例</p>
+                <h3 style="margin: 16px 0 8px">Q3：配置中心如何实现热更新？</h3>
+                <p>1. 客户端通过 Open API 监听配置变更<br>
+                2. 配置变更时 Nacos 推送通知给客户端<br>
+                3. 客户端通过回调函数自动更新本地配置</p>
+                <h3 style="margin: 16px 0 8px">Q4：Nacos 如何保证高可用？</h3>
+                <p>1. 集群部署，多节点冗余<br>
+                2. Raft 协议保证数据一致性<br>
+                3. 客户端配置多个服务器地址实现容错</p>
+                <h3 style="margin: 16px 0 8px">Q5：临时实例和持久实例的区别？</h3>
+                <p>临时实例：心跳续约，超时剔除，不保存到磁盘<br>
+                持久实例：服务端主动探测，永久保存</p>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 加分知识点</div>
+                    <p>能说出 Raft 协议原理、命名空间隔离机制、权重路由配置。</p>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<p>Nacos 是云原生时代的重要基础组件，面试中经常与微服务架构、分布式配置一起考察。</p>
+                <h3 style="margin: 16px 0 8px">必掌握知识点</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>优先级</th><th>知识点</th><th>面试问法</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>★★★★★</td><td>服务注册与发现原理</td><td>注册流程、心跳机制、健康检查</td></tr>
+                            <tr><td>★★★★★</td><td>配置中心原理</td><td>热更新、隔离机制、变更推送</td></tr>
+                            <tr><td>★★★★☆</td><td>集群部署</td><td>Raft 协议、脑裂问题、容错</td></tr>
+                            <tr><td>★★★☆☆</td><td>与 Go 集成</td><td>SDK 使用、服务注册、配置监听</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">高频追问</h3>
+                <ul>
+                    <li><strong>Q：</strong>Nacos 如何保证配置一致性？<br><strong>A：</strong>使用 Raft 协议进行数据同步，支持 CP 模式。</li>
+                    <li><strong>Q：</strong>如何实现多环境配置隔离？<br><strong>A：</strong>通过命名空间（Namespace）实现不同环境隔离。</li>
+                    <li><strong>Q：</strong>Nacos 的心跳间隔是多少？<br><strong>A：</strong>默认 5 秒，可配置。</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">加分知识点</h3>
+                <ul>
+                    <li>熟悉 Nacos Open API</li>
+                    <li>了解 Nacos 权限管理</li>
+                    <li>掌握 Nacos 监控指标</li>
+                    <li>理解配置加密方案</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最后的建议</div>
+                    <p>1. 理解原理比背配置更重要<br>
+                    2. 结合实际项目经验回答<br>
+                    3. 对比 Nacos 和其他注册中心的优缺点</p>
+                </div>`
+            }
+        ];
+
+        let currentChapter = 0;
+
+        function renderChapter(index) {
+            const chapter = chapters[index];
+            document.getElementById('chapterNumber').textContent = index + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('currentChapter').textContent = index + 1;
+            document.getElementById('progressBar').style.width =
+                ((index + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = index === 0;
+            document.getElementById('footerPrev').disabled = index === 0;
+            document.getElementById('nextChapter').disabled = index === chapters.length - 1;
+            document.getElementById('footerNext').disabled = index === chapters.length - 1;
+
+            document.querySelectorAll('.chapter-index-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapter + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapter = newIndex;
+                renderChapter(currentChapter);
+            }
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+
+            if (dropdown.classList.contains('show')) {
+                renderChapterIndex();
+            }
+        }
+
+        function renderChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, i) => `
+                <div class="chapter-index-item ${i === currentChapter ? 'active' : ''}"
+                     onclick="goToChapter(${i})">
+                    <span class="idx">${i + 1}</span>
+                    <span>${ch.title}</span>
+                </div>
+            `).join('');
+        }
+
+        function goToChapter(index) {
+            currentChapter = index;
+            renderChapter(currentChapter);
+            document.getElementById('chapterIndexDropdown').classList.remove('show');
+            document.getElementById('chapterIndexBtn').classList.remove('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                navigateChapter(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                navigateChapter(-1);
+            }
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        document.getElementById('totalChapters').textContent = chapters.length;
+        renderChapter(0);
+    </script>
+</body>
+</html>

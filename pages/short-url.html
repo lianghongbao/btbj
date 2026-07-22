@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>短链服务 — 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">跳过导航，直达内容</a>
+    <!-- 导航栏 -->
+    <header class="navbar" id="navbar">
+        <div class="navbar-inner">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">编</span>
+                编图笔记
+            </a>
+            <nav class="nav-links" id="navLinks">
+                <a href="../index.html">首页</a>
+                <a href="articles.html">文章</a>
+                <a href="short-url.html" class="active">短链服务</a>
+                <a href="about.html">关于</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="切换主题" title="切换深色/浅色模式">
+                    <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 页面标题 -->
+    <div class="page-header page-header reveal">
+        <h1 class="page-title">短链服务</h1>
+        <p class="page-subtitle">URL 缩短 · 点击统计 · 服务监控</p>
+    </div>
+
+    <main id="main-content" class="short-url-container">
+        <!-- 服务状态面板 -->
+        <section class="section reveal reveal-delay-1">
+            <div class="status-bar">
+                <div class="status-indicator status-ok" id="healthCard">
+                    <span class="status-dot" id="healthIndicator"></span>
+                    <span id="healthText">检查中...</span>
+                </div>
+                <div class="status-indicator status-warn" id="readyCard">
+                    <span class="status-dot" id="readyIndicator"></span>
+                    <span id="readyText">检查中...</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btnRefreshStatus" onclick="refreshStatus(true)" title="刷新状态">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    刷新
+                </button>
+                <span class="status-time" id="statusTime"></span>
+            </div>
+        </section>
+
+        <!-- 生成短链 + 统计查询 -->
+        <section class="section short-url-grid reveal">
+            <!-- 生成短链 -->
+            <div class="short-url-card">
+                <h2>生成短链</h2>
+                <div class="form-group">
+                    <label for="longUrlInput">目标 URL</label>
+                    <input type="text" id="longUrlInput" placeholder="https://example.com/very/long/url" autocomplete="off" inputmode="url">
+                </div>
+                <button class="btn btn-primary btn-full" id="btnShorten" onclick="shortenUrl()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                    生成短链
+                </button>
+                <div class="result-box hidden" id="shortenResult">
+                    <div class="result-row">
+                        <span class="result-label">短链地址</span>
+                        <div class="copy-row">
+                            <input type="text" id="shortUrlText" readonly title="短链地址" placeholder="短链地址">
+                            <button class="btn btn-secondary btn-sm" onclick="copyShortUrl()" title="复制">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                复制
+                            </button>
+                        </div>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">短链码</span>
+                        <code id="shortCodeText"></code>
+                    </div>
+                </div>
+                <div class="error-msg hidden" id="shortenError"></div>
+            </div>
+
+            <!-- 统计查询 -->
+            <div class="short-url-card">
+                <h2>统计查询</h2>
+                <div class="form-group">
+                    <label for="statCodeInput">短链码</label>
+                    <input type="text" id="statCodeInput" placeholder="输入短链码，例如：abc123" autocomplete="off">
+                </div>
+                <button class="btn btn-primary btn-full" id="btnStat" onclick="queryStat()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    查询统计
+                </button>
+                <div class="stat-result hidden" id="statResult">
+                    <div class="stat-hero">
+                        <span class="stat-hero-number" id="statClickCount">0</span>
+                        <span class="stat-hero-label">点击次数</span>
+                    </div>
+                    <div class="stat-details">
+                        <div class="stat-item">
+                            <span class="stat-item-label">短链地址</span>
+                            <code class="stat-code" id="statShortUrl"></code>
+                            <button type="button" class="btn-copy-mini" onclick="copyStatUrl()" title="复制">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-item-label">原始链接</span>
+                            <a id="statLongUrl" href="#" target="_blank" class="stat-long-url" title="打开原始链接"></a>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-item-label">创建时间</span>
+                            <span class="stat-item-value" id="statCreatedAt">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-item-label">最近访问</span>
+                            <span class="stat-item-value" id="statLastVisited">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="error-msg hidden" id="statError"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <nav class="footer-nav">
+                <a href="../index.html">首页</a>
+                <a href="articles.html">文章</a>
+                <a href="short-url.html">短链服务</a>
+                <a href="about.html">关于</a>
+            </nav>
+            <p class="footer-copyright">&copy; 2026 编图笔记 · 短链服务基于 Go + MongoDB + Redis 构建</p>
+        </div>
+    </footer>
+
+    <!-- 回到顶部 -->
+    <button class="back-to-top" id="backToTop" aria-label="回到顶部" title="回到顶部">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+    </button>
+
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        var SHORT_URL_DOMAIN = 'https://www.lamborai.com/s';
+        var SHORT_URL_API = '/s';
+
+        function $(id) { return document.getElementById(id); }
+        function show(id) { $(id).classList.remove('hidden'); }
+        function hide(id) { $(id).classList.add('hidden'); }
+
+        function formatTime(dateStr) {
+            if (!dateStr) return '-';
+            var d = new Date(dateStr);
+            if (isNaN(d.getTime())) return '-';
+            return new Intl.DateTimeFormat('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+            }).format(d);
+        }
+
+        function formatNumber(n) {
+            if (n == null) return '0';
+            return Number(n).toLocaleString('zh-CN');
+        }
+
+        function truncateUrl(url, max) {
+            max = max || 60;
+            if (url.length <= max) return url;
+            return url.substring(0, max) + '…';
+        }
+
+        function isValidUrl(str) {
+            try { var u = new URL(str); return u.protocol === 'http:' || u.protocol === 'https:'; }
+            catch (e) { return false; }
+        }
+
+        function isValidCode(str) { return /^[a-zA-Z0-9_-]{1,20}$/.test(str); }
+
+        function showToast(msg) {
+            var toast = $('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+        }
+
+        function refreshStatus(byUser) {
+            var btn = $('btnRefreshStatus');
+            // 只在用户点击时检查禁用状态，允许自动检查继续进行
+            if (byUser && btn.disabled) return;
+            if (byUser) {
+                btn.disabled = true;
+                var endTime = Date.now() + 10000;
+                sessionStorage.setItem('shortUrlRefreshEnd', endTime);
+                setTimeout(function () {
+                    btn.disabled = false;
+                    sessionStorage.removeItem('shortUrlRefreshEnd');
+                }, 10000);
+            }
+
+            Promise.all([
+                fetch(SHORT_URL_API + '/health').then(function (r) { return r.json(); }),
+                fetch(SHORT_URL_API + '/ready').then(function (r) { return r.json(); })
+            ]).then(function (results) {
+                var healthData = results[0];
+                var readyData = results[1];
+
+                var healthIndicator = $('healthIndicator');
+                var healthText = $('healthText');
+                var healthCard = $('healthCard');
+                if (healthData.status === 'ok') {
+                    healthIndicator.className = 'status-dot'; healthText.textContent = '服务正常';
+                    healthCard.className = 'status-indicator status-ok';
+                } else {
+                    healthIndicator.className = 'status-dot'; healthText.textContent = '异常';
+                    healthCard.className = 'status-indicator status-error';
+                }
+
+                var readyIndicator = $('readyIndicator');
+                var readyText = $('readyText');
+                var readyCard = $('readyCard');
+                if (readyData.status === 'ready') {
+                    readyIndicator.className = 'status-dot'; readyText.textContent = '已就绪';
+                    readyCard.className = 'status-indicator status-ok';
+                } else {
+                    readyIndicator.className = 'status-dot'; readyText.textContent = '未就绪';
+                    readyCard.className = 'status-indicator status-warn';
+                }
+
+                $('statusTime').textContent = '最后检查: ' + new Date().toLocaleTimeString('zh-CN');
+            }).catch(function (err) {
+                console.error('检查失败:', err);
+                $('healthIndicator').className = 'status-dot';
+                $('healthText').textContent = '无法连接';
+                $('healthCard').className = 'status-indicator status-error';
+                $('readyIndicator').className = 'status-dot';
+                $('readyText').textContent = '无法连接';
+                $('readyCard').className = 'status-indicator status-error';
+                $('statusTime').textContent = '检查失败: ' + new Date().toLocaleTimeString('zh-CN');
+            }).finally(function () {
+                $('statusTime').textContent = '最后检查: ' + new Date().toLocaleTimeString('zh-CN');
+            });
+        }
+
+        function shortenUrl() {
+            var input = $('longUrlInput');
+            var longUrl = input.value.trim();
+            if (!longUrl) { showToast('请输入目标 URL'); return; }
+            if (!isValidUrl(longUrl)) { showToast('请输入有效的 http/https 链接'); return; }
+            var btn = $('btnShorten');
+            btn.disabled = true;
+            btn.textContent = '生成中...';
+            hide('shortenResult'); hide('shortenError');
+            fetch(SHORT_URL_API + '/api/shorten', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ long_url: longUrl })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.code === 0) {
+                    $('shortUrlText').value = SHORT_URL_DOMAIN + '/' + data.data.code;
+                    $('shortCodeText').textContent = data.data.code;
+                    show('shortenResult');
+                } else {
+                    $('shortenError').textContent = data.msg || '未知错误';
+                    show('shortenError');
+                }
+            })
+            .catch(function (err) {
+                $('shortenError').textContent = '请求失败: ' + err.message;
+                show('shortenError');
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg> 生成短链';
+            });
+        }
+
+        function copyShortUrl() {
+            var text = $('shortUrlText').value;
+            navigator.clipboard.writeText(text).then(function() { showToast('已复制到剪贴板'); });
+        }
+
+        function copyStatUrl() {
+            var text = $('statShortUrl').textContent;
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(function () { showToast('已复制到剪贴板'); });
+        }
+
+        function queryStat() {
+            var code = $('statCodeInput').value.trim();
+            if (!code) { showToast('请输入短链码'); return; }
+            if (!isValidCode(code)) { showToast('短链码格式无效'); return; }
+            var btn = $('btnStat');
+            btn.disabled = true; btn.textContent = '查询中...';
+            hide('statResult'); hide('statError');
+            fetch(SHORT_URL_API + '/api/stat/' + encodeURIComponent(code))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.code === 0) {
+                        var d = data.data;
+                        var shortUrl = SHORT_URL_DOMAIN + '/' + d.short_code;
+                        $('statShortUrl').textContent = shortUrl;
+                        $('statLongUrl').textContent = truncateUrl(d.long_url, 80);
+                        $('statLongUrl').title = d.long_url;
+                        if (isValidUrl(d.long_url)) {
+                            $('statLongUrl').href = d.long_url;
+                        } else {
+                            $('statLongUrl').removeAttribute('href');
+                        }
+                        $('statClickCount').textContent = formatNumber(d.click_count);
+                        $('statCreatedAt').textContent = formatTime(d.created_at);
+                        $('statLastVisited').textContent = d.last_visited ? formatTime(d.last_visited) : '暂无访问';
+                        show('statResult');
+                    } else {
+                        $('statError').textContent = data.msg || '未找到';
+                        show('statError');
+                    }
+                })
+                .catch(function (err) {
+                    $('statError').textContent = '请求失败: ' + err.message;
+                    show('statError');
+                })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg> 查询统计';
+                });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            $('longUrlInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') shortenUrl(); });
+            $('statCodeInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') queryStat(); });
+
+            // 检查是否还在禁用期
+            var btn = $('btnRefreshStatus');
+            var endTime = sessionStorage.getItem('shortUrlRefreshEnd');
+            if (endTime && Date.now() < parseInt(endTime)) {
+                btn.disabled = true;
+                var remaining = parseInt(endTime) - Date.now();
+                setTimeout(function () {
+                    btn.disabled = false;
+                    sessionStorage.removeItem('shortUrlRefreshEnd');
+                }, remaining);
+            }
+
+            refreshStatus();
+        });
+    </script>
+</body>
+</html>

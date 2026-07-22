@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度解析七层网络模型与 TCP/IP - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 56px 24px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .network-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(255, 165, 0, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD700;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            color: #8B4513;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .learning-medal { display: none; }
+            .module-stats { gap: 24px; }
+            .stat-item::after { display: none; }
+            .module-title { font-size: 1.8rem; }
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 0;
+            background: transparent;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-btn:disabled:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 24px;
+            padding: 0;
+            background: transparent;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid #E5E7EB;
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="network-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">网络基础</div>
+                    <div class="medal-number">7</div>
+                    <div class="medal-text">层模型</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                计算机网络
+            </div>
+            <h1 class="module-title">深度解析七层网络模型与 TCP/IP</h1>
+            <p class="module-subtitle">OSI 七层模型 · TCP/IP 四层模型 · 三次握手四次挥手 · 滑动窗口与拥塞控制</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">35</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">11</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">6</div>
+                    <div class="stat-label">核心协议</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">13</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">OSI 七层模型</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · 计算机网络系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "OSI 七层模型",
+                content: `<p><strong>OSI（Open Systems Interconnection）模型</strong>是国际标准化组织（ISO）提出的网络通信标准模型。它将网络通信分为7层，每一层都有特定的功能和协议。</p>
+                <p>想象你<strong>寄快递</strong>的完整流程：</p>
+                <ul>
+                    <li>📝 <strong>应用层</strong>：写信封，写收件人地址（HTTP、FTP、SMTP）</li>
+                    <li>📦 <strong>表示层</strong>：把信装进信封，密封（SSL/TLS、JPEG、PNG）</li>
+                    <li>📋 <strong>会话层</strong>：和快递公司建立发货会话（TCP会话管理）</li>
+                    <li>🚚 <strong>传输层</strong>：选择快递公司（顺丰/圆通），给你单号（TCP/UDP）</li>
+                    <li>🗺️ <strong>网络层</strong>：快递公司揽收，生成物流单号（IP、路由器）</li>
+                    <li>🏭 <strong>数据链路层</strong>：快递网点之间的运输（MAC地址、交换机）</li>
+                    <li>🚂 <strong>物理层</strong>：实际的飞机、汽车、轮船运输（电信号、光信号）</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 记忆口诀：</strong>应表会传网数物（"应表会"谐音"应表妹"，"传网数物"谐音"传网站数物"）</p>
+                </div>`
+            },
+            {
+                title: "TCP/IP 四层模型",
+                content: `<p><strong>TCP/IP 是实际的工业标准</strong>，是对 OSI 模型的简化和改进。</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>OSI 七层</th><th>TCP/IP 四层</th><th>核心协议</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>应用层 + 表示层 + 会话层</td><td>应用层</td><td>HTTP、FTP、SMTP、DNS</td></tr>
+                            <tr><td>传输层</td><td>传输层</td><td>TCP、UDP</td></tr>
+                            <tr><td>网络层</td><td>网络层</td><td>IP、ICMP、OSPF</td></tr>
+                            <tr><td>数据链路层 + 物理层</td><td>网络接口层</td><td>以太网、PPP、WiFi</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 关键理解</div>
+                    <p>OSI 是理论模型（7层），TCP/IP 是实际标准（4层）。学习时用 OSI 理解原理，用 TCP/IP 理解实践。</p>
+                </div>`
+            },
+            {
+                title: "各层设备与协议",
+                content: `<p>不同层级使用不同的设备和协议：</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>OSI层级</th><th>设备</th><th>协议</th><th>数据单位</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>应用层</td><td>网关</td><td>HTTP、FTP、SMTP</td><td>数据（Data）</td></tr>
+                            <tr><td>表示层</td><td>网关</td><td>SSL/TLS、JPEG</td><td>数据（Data）</td></tr>
+                            <tr><td>会话层</td><td>网关</td><td>NetBIOS、RPC</td><td>数据（Data）</td></tr>
+                            <tr><td>传输层</td><td>防火墙</td><td>TCP、UDP</td><td>数据段（Segment）</td></tr>
+                            <tr><td>网络层</td><td>路由器</td><td>IP、ICMP</td><td>数据包（Packet）</td></tr>
+                            <tr><td>数据链路层</td><td>交换机、网桥</td><td>Ethernet、PPP</td><td>数据帧（Frame）</td></tr>
+                            <tr><td>物理层</td><td>集线器、光纤</td><td>光信号、电信号</td><td>比特（Bit）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>🔑 重要：</strong>设备工作在什么层，取决于它能解析到哪一层。比如普通交换机是二层设备，只能解析 MAC 地址；路由器是三层设备，能解析 IP 地址。</p>
+                </div>`
+            },
+            {
+                title: "三次握手详解",
+                content: `<p><strong>TCP 是面向连接的协议</strong>，建立连接需要三次交互（握手）。</p>
+                <p>就像<strong>打电话</strong>的过程：</p>
+                <div class="flow-diagram">
+<pre>
+客户端                                    服务端
+   │                                        │
+   │  ──── SYN=1, seq=x ──────►            │  第一次：客户端发送SYN
+   │                                        │
+   │  ◄──── SYN=1, ACK=1, seq=y, ack=x+1 ──│  第二次：服务端返回SYN+ACK
+   │                                        │
+   │  ──── ACK=1, seq=x+1, ack=y+1 ────►   │  第三次：客户端发送ACK
+   │                                        │
+         ========= 连接建立完成 =========
+</pre>
+                </div>
+                <ul>
+                    <li><strong>第一次握手</strong>：客户端发送 SYN=1, seq=x，进入 SYN_SENT 状态</li>
+                    <li><strong>第二次握手</strong>：服务端返回 SYN+ACK, ack=x+1，进入 SYN_RCVD 状态</li>
+                    <li><strong>第三次握手</strong>：客户端发送 ACK=1, ack=y+1，进入 ESTABLISHED 状态</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🤔 为什么需要三次？</div>
+                    <p>三次握手能<strong>防止历史分节</strong>。如果网络拥堵导致旧 SYN 到达服务端，服务端返回 ACK 后，客户端发现状态不对，会发送 RST 断开。</p>
+                </div>`
+            },
+            {
+                title: "四次挥手详解",
+                content: `<p><strong>TCP 是全双工通信</strong>，每个方向都需要单独关闭，所以需要四次挥手。</p>
+                <p>就像<strong>挂电话</strong>：</p>
+                <div class="flow-diagram">
+<pre>
+客户端                                    服务端
+   │                                        │
+   │  ──── FIN=1, seq=u ──────►            │  第一次：客户端发送FIN
+   │                                        │
+   │  ◄──── ACK=1, seq=v, ack=u+1 ──│      │  第二次：服务端返回ACK
+   │                                        │
+   │         (服务端可能还在传数据)           │
+   │                                        │
+   │  ◄──── FIN=1, seq=w ──────────│      │  第三次：服务端发送FIN
+   │                                        │
+   │  ──── ACK=1, seq=u+1, ack=w+1 ──►   │  第四次：客户端发送ACK
+   │                                        │
+         ========= 等待 2MSL 后关闭 =========
+</pre>
+                </div>
+                <ul>
+                    <li><strong>第二次挥手后</strong>：服务端可能还在发送数据</li>
+                    <li><strong>第三次挥手</strong>：服务端数据发完了，发送 FIN</li>
+                    <li><strong>第四次挥手</strong>：客户端发送最后一个 ACK，然后等待 2MSL</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>🔑 注意：</strong>客户端发送最后一个 ACK 后，需要等待 <strong>2MSL</strong>（Maximum Segment Lifetime，最长分节生命周期），确保服务端收到 ACK。如果丢失，服务端会重发 FIN。</p>
+                </div>`
+            },
+            {
+                title: "TCP 可靠传输原理",
+                content: `<p>TCP 通过以下机制保证可靠传输：</p>
+                <h3 style="margin: 16px 0 8px">1. 确认应答机制（ACK）</h3>
+                <p>每发送一个 segment，接收方都要返回一个 <strong>ACK</strong>。如果发送方在 <strong>RTO</strong>（Retransmission Timeout）内没收到 ACK，就重传数据。</p>
+                <h3 style="margin: 16px 0 8px">2. 滑动窗口</h3>
+                <p>为了提高效率，发送方可以一次发送<strong>多个 segment</strong>，不需要等每个 ACK。窗口大小决定了不等待 ACK 能发送多少数据。</p>
+                <div class="flow-diagram">
+<pre>
+发送窗口示意：
+
+已发送并收到 ACK │ 已发送未收到 ACK │ 可以发送 │ 窗口外
+[    0-1000    ][   1001-2000   ][2001-3000][  3000+  ]
+                ↑
+            发送指针
+
+当 ACK 收到后，窗口向前滑动
+</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">3. 超时重传</h3>
+                <p>如果某个 segment 的 ACK 超时了，发送方会<strong>重传</strong>这个 segment。RTO 是动态计算的，考虑了网络往返时间（RTT）。</p>`
+            },
+            {
+                title: "拥塞控制",
+                content: `<p><strong>拥塞控制</strong>是 TCP 防止网络过载的机制。</p>
+                <h3 style="margin: 16px 0 8px">1. 慢启动（Slow Start）</h3>
+                <p>开始时 cwnd（Congestion Window）= 1，每收到一个 ACK，cwnd += 1。所以 cwnd 是<strong>指数增长</strong>：1 → 2 → 4 → 8 → 16...</p>
+                <p>当 cwnd 达到 <strong>ssthresh</strong>（慢启动阈值）时，进入拥塞避免。</p>
+                <h3 style="margin: 16px 0 8px">2. 拥塞避免（Congestion Avoidance）</h3>
+                <p>每收到一个 ACK，cwnd += 1/cwnd。所以 cwnd 是<strong>线性增长</strong>。</p>
+                <h3 style="margin: 16px 0 8px">3. 快速重传（Fast Retransmit）</h3>
+                <p>当收到 <strong>3 个重复 ACK</strong>，说明 segment 丢失，立即重传丢失的 segment，不等待超时。</p>
+                <h3 style="margin: 16px 0 8px">4. 快速恢复（Fast Recovery）</h3>
+                <p>当快速重传后，进入快速恢复，cwnd 设为 ssthresh + 3。</p>
+                <div class="info-box">
+                    <p><strong>💡 关键概念：</strong>cwnd 是发送方的窗口大小，ssthresh 是阈值。当网络拥塞时（超时或收到 3 个重复 ACK）， ssthresh 会降低，cwnd 会重新开始增长。</p>
+                </div>`
+            },
+            {
+                title: "粘包与拆包",
+                content: `<p><strong>TCP 是字节流协议</strong>，不保存消息边界，所以会产生粘包和拆包问题。</p>
+                <h3 style="margin: 16px 0 8px">什么是粘包？</h3>
+                <p>一个 segment 包含多个完整消息，或一个消息分散在多个 segment。</p>
+                <h3 style="margin: 16px 0 8px">什么是拆包？</h3>
+                <p>一个消息被拆成多个 segment 发送。</p>
+                <h3 style="margin: 16px 0 8px">解决方案</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>方案</th><th>原理</th><th>适用场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>固定长度</td><td>每个消息都是固定长度，不够补空格</td><td>简单场景</td></tr>
+                            <tr><td>分隔符</td><td>消息之间用特殊分隔符（如 \\n）</td><td>文本协议</td></tr>
+                            <tr><td>长度 + 内容</td><td>前 4 字节表示消息长度</td><td>二进制协议</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <pre>长度 + 内容 格式示例：
+[Length][Content]
+  4字节    N字节
+
+假设内容是 "Hello"
+[05 00 00 00][48 65 6C 6C 6F]
+   长度5      "Hello"</pre>`
+            },
+            {
+                title: "UDP vs TCP",
+                content: `<p><strong>UDP（User Datagram Protocol）</strong>是非面向连接的协议，就像寄平信，不保证可靠传输。</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>TCP</th><th>UDP</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>连接性</td><td>面向连接</td><td>无连接</td></tr>
+                            <tr><td>可靠性</td><td>可靠传输</td><td>不可靠</td></tr>
+                            <tr><td>效率</td><td>低（需确认、重传）</td><td>高（无需确认）</td></tr>
+                            <tr><td>应用场景</td><td>文件传输、网页、邮件</td><td>视频通话、DNS、直播</td></tr>
+                            <tr><td>首部大小</td><td>20-60 字节</td><td>8 字节</td></tr>
+                            <tr><td>流量控制</td><td>有</td><td>无</td></tr>
+                            <tr><td>拥塞控制</td><td>有</td><td>无</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🎯 选 UDP 还是 TCP？</div>
+                    <p>需要<strong>可靠传输</strong>（文件、网页）→ TCP<br>需要<strong>高实时性</strong>（视频、游戏）→ UDP</p>
+                </div>`
+            },
+            {
+                title: "网络抓包分析",
+                content: `<p><strong>Wireshark</strong> 和 <strong>tcpdump</strong> 是最常用的网络抓包工具。</p>
+                <h3 style="margin: 16px 0 8px">tcpdump 命令行</h3>
+                <pre># 抓取指定主机的 HTTP 流量
+tcpdump -i eth0 -w capture.pcap host 192.168.1.100 and port 80
+
+# 抓取 TCP SYN 包
+tcpdump -i eth0 'tcp[tcpflags] & tcp-syn != 0'
+
+# 抓取 DNS 查询
+tcpdump -i eth0 -n port 53</pre>
+                <h3 style="margin: 16px 0 8px">Wireshark 分析三次握手</h3>
+                <pre>Frame 1: SYN seq=0          → 第一次握手
+Frame 2: SYN+ACK seq=0 ack=1  → 第二次握手
+Frame 3: ACK seq=1 ack=1      → 第三次握手
+Frame 4: HTTP GET /           → 开始数据传输</pre>
+                <h3 style="margin: 16px 0 8px">常见过滤表达式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>表达式</th><th>含义</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>ip.addr == 192.168.1.1</td><td>源或目标 IP 是 192.168.1.1</td></tr>
+                            <tr><td>tcp.port == 80</td><td>TCP 端口是 80</td></tr>
+                            <tr><td>tcp.flags.syn == 1</td><td>TCP SYN 标志位为 1</td></tr>
+                            <tr><td>http.request</td><td>HTTP 请求</td></tr>
+                        </tbody>
+                    </table>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li style="margin-bottom: 8px;">能够画出 <strong>OSI 七层</strong> 和 <strong>TCP/IP 四层</strong> 的对应关系</li>
+                        <li style="margin-bottom: 8px;">解释清楚 <strong>三次握手</strong> 和 <strong>四次挥手</strong> 的原因</li>
+                        <li style="margin-bottom: 8px;">理解 <strong>滑动窗口</strong> 和 <strong>拥塞控制</strong> 的工作原理</li>
+                        <li style="margin-bottom: 8px;">了解 <strong>粘包问题</strong> 的原因和解决方案</li>
+                        <li style="margin-bottom: 8px;">能用手绘图解释各个协议的工作流程</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见面试题</h3>
+                <ul>
+                    <li><strong>Q: 为什么 TCP 需要三次握手，不能两次吗？</strong><br>A: 为了防止历史分节建立连接，确保双方都能收能发。</li>
+                    <li><strong>Q: 为什么 UDP 有粘包问题吗？</strong><br>A: UDP 有粘包，但因为 UDP 是面向报文的，每个消息都有边界，不会粘包。</li>
+                    <li><strong>Q: TCP 和 UDP 各自适用于什么场景？</strong><br>A: TCP 适用于需要可靠传输的场景（网页、邮件），UDP 适用于实时性要求高的场景（视频、游戏、DNS）。</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 建议：</strong>面试时能画图就画图，面试官喜欢看图！</p>
+                </div>`
+            },
+            {
+                title: "TCP/IP 协议栈深度剖析",
+                content: `<p>TCP/IP 协议栈是互联网的基础，每一层都有其独特的功能和精妙的设计。本章深入剖析各层协议的内部工作原理。</p>
+                <div class="info-box">
+                    <p><strong>💡 协议设计哲学：</strong>TCP/IP 遵循"端到端原则"和"分层设计"理念，每一层只关注自己的功能，层与层之间通过接口交互。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">TCP/IP 四层模型详解</h3>
+                <div class="memory-layout">
+                    <pre><code>TCP/IP 协议栈与数据封装过程:
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         应用层 (HTTP/FTP/DNS)                    │
+│  用户数据                                                        │
+└─────────────────────────────────────────────────────────────────┘
+                              │ 封装
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         传输层 (TCP/UDP)                         │
+│  TCP Header: 源端口 | 目标端口 | 序列号 | 确认号 | 标志位 | ...  │
+└─────────────────────────────────────────────────────────────────┘
+                              │ 封装
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                       网络层 (IP)                                │
+│  IP Header: 源IP | 目标IP | TTL | 协议号 | ...                  │
+└─────────────────────────────────────────────────────────────────┘
+                              │ 封装
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                       数据链路层 (Ethernet)                      │
+│  Ethernet Header: 源MAC | 目标MAC | 类型                         │
+│  Ethernet Trailer: CRC校验                                      │
+└─────────────────────────────────────────────────────────────────┘
+                              │ 封装
+                              ▼
+                         物理层 (比特流)</code></pre>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：TCP 头部结构</div>
+                    <p>TCP 头部长度为 20-60 字节，包含连接管理和可靠传输的关键信息：</p>
+                    <div class="memory-layout">
+                        <pre><code>TCP Header 结构 (20-60 bytes):
+
+┌─────────────────────────────────────────────────────────────────┐
+│  0-15    │  16-31                                                │
+├─────────────────────────────────────────────────────────────────┤
+│  Source Port (源端口)      │  Destination Port (目标端口)       │
+├─────────────────────────────────────────────────────────────────┤
+│  Sequence Number (序列号 - 包文序号)                             │
+├─────────────────────────────────────────────────────────────────┤
+│  Acknowledgment (确认号) │ Offset|Flags|UrgPtr                │
+├─────────────────────────────────────────────────────────────────┤
+│  Window Size (窗口大小)   │  Checksum  │  Urgent Pointer       │
+├─────────────────────────────────────────────────────────────────┤
+│  Options (可选, 0-40字节)  │  Padding                          │
+├─────────────────────────────────────────────────────────────────┤
+│                        数据 (可变长)                              │
+└─────────────────────────────────────────────────────────────────┘
+
+关键字段说明:
+• Sequence Number: 本包数据第一个字节的序号
+• Acknowledgment: 期望收到的下一个字节序号
+• Flags: SYN(建连接) | ACK(确认) | FIN(关闭) | RST(重置) | URG(紧急)
+• Window Size: 接收窗口大小，用于流量控制</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见协议的 TTL 值</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>操作系统</th><th>TTL 值</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Linux</td><td>64</td></tr>
+                            <tr><td>Windows</td><td>128</td></tr>
+                            <tr><td>网络设备（路由器）</td><td>255</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 协议号速记</div>
+                    <p>IP 协议号：TCP=6, UDP=17, ICMP=1, GRE=47<br>
+                    Ethernet 类型：IPv4=0x0800, ARP=0x0806, IPv6=0x86DD</p>
+                </div>`
+            },
+            {
+                title: "网络性能优化与排查",
+                content: `<p>网络性能问题是后端面试中的重难点，本章从协议原理出发，分析常见的性能瓶颈和排查方法。</p>
+                <div class="info-box">
+                    <p><strong>💡 性能优化思路：</strong>网络性能优化遵循"减少往返、减少数据、合并请求、缓存结果"的原则。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见性能问题与解决方案</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>问题</th><th>症状</th><th>解决方案</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>TCP 连接耗时</td><td>RTT 高</td><td>连接池、HTTP keep-alive</td></tr>
+                            <tr><td>慢启动</td><td>小文件传输慢</td><td>增大初始拥塞窗口</td></tr>
+                            <tr><td>丢包</td><td>吞吐量下降</td><td>拥塞控制优化、快速重传</td></tr>
+                            <tr><td>粘包</td><td>解析错误</td><td>消息边界设计、分隔符</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：TCP 拥塞控制细节</div>
+                    <p>TCP 拥塞控制是网络稳定性的关键，包含四大算法：</p>
+                    <div class="memory-layout">
+                        <pre><code>TCP 拥塞控制状态机:
+
+           ┌──────────────────────────────────────────────────────┐
+           │                                                      │
+           ▼                                                      │
+    ┌──────────────┐                                              │
+    │   Slow Start │  ◄───────────────────────────               │
+    │   (慢启动)    │                              │              │
+    └───────┬──────┘                              │              │
+            │ cwnd >= ssthresh                    │              │
+            ▼                                      │              │
+    ┌──────────────┐     3次重复ACK    ┌──────────────┐         │
+    │ Congestion   │ ─────────────────▶│  Fast Recv   │         │
+    │  Avoidance   │                   │  (快速恢复)  │         │
+    │  (拥塞避免)   │◀───────────────── │              │         │
+    └──────────────┘    超时/重新传输   └──────┬───────┘         │
+            │                                  │                 │
+            │        ┌──────────────┐         │                 │
+            └───────▶│   Timeout    │─────────┘                 │
+                     │  (超时)       │                           │
+                     │  ssthresh=cwnd/2                          │
+                     │  cwnd=1                                   │
+                     └──────────────┘                            │
+                                                               │
+慢启动指数增长，拥塞避免线性增长
+
+关键变量:
+• cwnd: 拥塞窗口大小
+• ssthresh: 慢启动阈值
+• RTT: 往返时延</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">Wireshark 抓包分析技巧</h3>
+                <pre><code># 过滤 TCP 重传 (Retransmission)
+tcp.analysis.retransmission
+
+# 过滤 重复 ACK (Dup ACK)
+tcp.analysis.duplicate_ack
+
+# 过滤 零窗口
+tcp.analysis.zero_window
+
+# 查看 TCP 流
+Follow TCP Stream (右键 → Follow)
+
+# 专家信息分析
+Analyze → Expert Information</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 高频面试题</div>
+                    <p><strong>Q: 如何排查网络延迟高的问题？</strong><br>
+                    A: 1) 用 traceroute 定位哪一跳慢 2) 用 ping/tcping 测量 RTT<br>
+                    3) 用 tcpdump 抓包分析 4) 检查是否丢包或拥塞</p>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li style="margin-bottom: 8px;">能够画出 <strong>OSI 七层</strong> 和 <strong>TCP/IP 四层</strong> 的对应关系</li>
+                        <li style="margin-bottom: 8px;">解释清楚 <strong>三次握手</strong> 和 <strong>四次挥手</strong> 的原因</li>
+                        <li style="margin-bottom: 8px;">理解 <strong>滑动窗口</strong> 和 <strong>拥塞控制</strong> 的工作原理</li>
+                        <li style="margin-bottom: 8px;">了解 <strong>粘包问题</strong> 的原因和解决方案</li>
+                        <li style="margin-bottom: 8px;">能用手绘图解释各个协议的工作流程</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见面试题</h3>
+                <ul>
+                    <li><strong>Q: 为什么 TCP 需要三次握手，不能两次吗？</strong><br>A: 为了防止历史分节建立连接，确保双方都能收能发。</li>
+                    <li><strong>Q: 为什么 UDP 有粘包问题吗？</strong><br>A: UDP 有粘包，但因为 UDP 是面向报文的，每个消息都有边界，不会粘包。</li>
+                    <li><strong>Q: TCP 和 UDP 各自适用于什么场景？</strong><br>A: TCP 适用于需要可靠传输的场景（网页、邮件），UDP 适用于实时性要求高的场景（视频、游戏、DNS）。</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 建议：</strong>面试时能画图就画图，面试官喜欢看图！</p>
+                </div>`
+            }
+        ];
+
+        let currentChapterIndex = 0;
+
+        function updateChapter() {
+            const chapter = chapters[currentChapterIndex];
+            document.getElementById('currentChapter').textContent = currentChapterIndex + 1;
+            document.getElementById('totalChapters').textContent = chapters.length;
+            document.getElementById('chapterNumber').textContent = currentChapterIndex + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('progressBar').style.width = ((currentChapterIndex + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = currentChapterIndex === 0;
+            document.getElementById('nextChapter').disabled = currentChapterIndex === chapters.length - 1;
+            document.getElementById('footerPrev').disabled = currentChapterIndex === 0;
+            document.getElementById('footerNext').disabled = currentChapterIndex === chapters.length - 1;
+
+            updateChapterIndexList();
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+        }
+
+        function updateChapterIndexList() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, idx) => `
+                <div class="chapter-index-item ${idx === currentChapterIndex ? 'active' : ''}" onclick="jumpToChapter(${idx})">
+                    <span class="idx">${idx + 1}</span>
+                    ${ch.title}
+                </div>
+            `).join('');
+        }
+
+        function jumpToChapter(idx) {
+            currentChapterIndex = idx;
+            updateChapter();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toggleChapterIndex();
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapterIndex + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapterIndex = newIndex;
+                updateChapter();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') navigateChapter(-1);
+            if (e.key === 'ArrowRight') navigateChapter(1);
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        updateChapter();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度解析 JWT - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6C5CE7;
+            --primary-hover: #5B4BD5;
+            --primary-light: #F0EDFF;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #6C5CE7 0%, #5B4BD5 100%);
+            padding: 32px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .jwt-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD93D 0%, #FF6B6B 50%, #6C5CE7 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(108, 92, 231, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD93D;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD93D, #FF6B6B);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            font-size: 0.7rem;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            font-weight: 600;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .chapter-nav-left,
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .danger-box {
+            background: var(--danger-bg);
+            border: 1px solid var(--danger);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .danger-box .danger-title {
+            font-weight: 600;
+            color: var(--danger);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0;
+            background: none;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: #D0F0E4;
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="jwt-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">认证</div>
+                    <div class="medal-number">JWT</div>
+                    <div class="medal-text">令牌认证</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                JWT
+            </div>
+            <h1 class="module-title">深度解析 JWT</h1>
+            <p class="module-subtitle">JSON Web Token · 无状态认证 · 令牌机制 · 安全保障 · 刷新策略</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">40</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">5</div>
+                    <div class="stat-label">核心特性</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">12</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">JWT 基础概念</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · JWT 系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "JWT 基础概念",
+                content: `<p><strong>JWT（JSON Web Token）</strong>是一种开放标准（RFC 7519），用于在各方之间安全地传输信息。JWT 是一种紧凑的、URL 安全的方式，用于表示在各方之间以 JSON 对象的形式声明的声明。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>JWT 就像一张一次性入园券。你拿着这张券（Token），游乐园门口验证后就让你进去（访问受保护资源）。券上写着你的信息（Payload），还有防伪签名（Signature）。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">为什么需要 JWT？</h3>
+                <ul>
+                    <li><strong>无状态认证</strong>：服务端不需要存储 Session，Token 本身包含用户信息</li>
+                    <li><strong>跨域支持</strong>：基于 JSON，易于跨语言和跨平台使用</li>
+                    <li><strong>可扩展性</strong>：分布式系统下无需共享 Session 存储</li>
+                    <li><strong>性能优化</strong>：减少数据库查询次数</li>
+                    <li><strong>移动端友好</strong>：天然支持移动应用认证场景</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">JWT vs Session</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>JWT</th><th>Session</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>存储位置</td><td>客户端</td><td>服务端</td></tr>
+                            <tr><td>扩展性</td><td>水平扩展简单</td><td>需要共享存储</td></tr>
+                            <tr><td>安全性</td><td>Token 签名验证</td><td>Cookie HttpOnly</td></tr>
+                            <tr><td>性能</td><td>无需 DB 查询</td><td>需查询 Session</td></tr>
+                            <tr><td>Token 失效</td><td>等待过期或加入黑名单</td><td>服务端删除即可</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">JWT 工作流程</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                      JWT 认证流程                               │
+│                                                              │
+│  1. 用户登录 → 服务端验证 → 颁发 Token                          │
+│  2. 客户端存储 Token（通常是 LocalStorage）                    │
+│  3. 后续请求携带 Token（Authorization Header）                 │
+│  4. 服务端验证 Token 签名 → 提取用户信息 → 处理请求            │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 适用场景</div>
+                    <p>JWT 适用于分布式架构、微服务、跨域认证、移动端等场景。但不适合需要"立即失效"的场景（如用户主动注销）。</p>
+                </div>`
+            },
+            {
+                title: "JWT 构成详解",
+                content: `<p>JWT 由三部分组成，用点号（<code>.</code>）分隔：<code>Header.Payload.Signature</code></p>
+                <div class="info-box">
+                    <p><strong>💡 形象理解：</strong>Header 是"身份证类型"（永远是身份证），Payload 是"个人信息"，Signature 是"防伪钢印"。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">1. Header（头部）</h3>
+                <p>Header 是一个 JSON 对象，包含令牌类型和签名算法：</p>
+                <pre><code>{
+  "alg": "HS256",      // 签名算法：HMAC SHA256
+  "typ": "JWT"         // 令牌类型
+}</code></pre>
+                <p>然后 Base64URL 编码得到 Header。</p>
+
+                <h3 style="margin: 16px 0 8px">2. Payload（载荷）</h3>
+                <p>Payload 包含声明（Claims），即用户信息和元数据：</p>
+                <pre><code>{
+  "sub": "user123",           // 主题（用户ID）
+  "name": "张三",              // 用户姓名
+  "role": "admin",            // 用户角色
+  "iat": 1717200000,          // 签发时间（Unix 时间戳）
+  "exp": 1717286400           // 过期时间
+}</code></pre>
+                <p>标准声明（Registered Claims）：</p>
+                <ul>
+                    <li><strong>iss</strong>：签发者（Issuer）</li>
+                    <li><strong>sub</strong>：主题（Subject，通常是用户ID）</li>
+                    <li><strong>aud</strong>：受众（Audience）</li>
+                    <li><strong>exp</strong>：过期时间（Expiration Time）</li>
+                    <li><strong>nbf</strong>：生效时间（Not Before）</li>
+                    <li><strong>iat</strong>：签发时间（Issued At）</li>
+                    <li><strong>jti</strong>：唯一标识（JWT ID）</li>
+                </ul>
+
+                <h3 style="margin: 16px 0 8px">3. Signature（签名）</h3>
+                <p>签名用于验证消息完整性：</p>
+                <pre><code>HMACSHA256(
+  base64UrlEncode(header) + "." + base64UrlEncode(payload),
+  secret_key
+)</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 JWT 示例</div>
+                    <p>一个完整的 JWT：<br>
+                    <code>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUiLCJpYXQiOjE3MTcyMDAwMDB9.abc123signature</code></p>
+                </div>`
+            },
+            {
+                title: "JWT 认证流程",
+                content: `<p>完整的 JWT 认证流程分为签发、验证两个阶段。</p>
+                <div class="info-box">
+                    <p><strong>💡 流程概述：</strong>用户登录后获取 Token，后续请求携带 Token，服务端验证后决定是否放行。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Token 签发流程</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                     Token 签发流程                               │
+│                                                              │
+│  用户登录                                                      │
+│     │                                                         │
+│     ▼                                                         │
+│  验证用户名密码 ──── 失败 ────► 返回错误                       │
+│     │                                                         │
+│     │ 成功                                                     │
+│     ▼                                                         │
+│  生成 Token（Header + Payload + Signature）                   │
+│     │                                                         │
+│     ▼                                                         │
+│  返回 Token 给客户端                                           │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">Token 验证流程</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                     Token 验证流程                               │
+│                                                              │
+│  收到请求（携带 Authorization Header）                         │
+│     │                                                         │
+│     ▼                                                         │
+│  提取 Token ──── 不存在 ────► 返回 401 Unauthorized           │
+│     │                                                         │
+│     │ 存在                                                     │
+│     ▼                                                         │
+│  验证签名 ──── 失败 ────► 返回 401 Unauthorized                │
+│     │                                                         │
+│     │ 成功                                                     │
+│     ▼                                                         │
+│  检查过期时间 ──── 过期 ────► 返回 401 Unauthorized            │
+│     │                                                         │
+│     │ 未过期                                                    │
+│     ▼                                                         │
+│  提取用户信息 → 处理业务逻辑                                   │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">客户端存储与发送</h3>
+                <pre><code># 存储位置：LocalStorage / SessionStorage / Cookie
+localStorage.setItem('token', jwtToken)
+
+# 发送方式：通过 Authorization Header
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+# 也可以放在请求体或查询参数中（非标准但可行）
+GET /api/users?token=xxx</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <p>Token 应该设置合理的过期时间（通常 1-24 小时），敏感操作可以要求用户重新验证。</p>
+                </div>`
+            },
+            {
+                title: "Go 语言 JWT 库",
+                content: `<p>Go 语言中常用的 JWT 库是 <code>golang-jwt/jwt</code>，这是一个纯 Go 实现的 JWT 库，支持多种签名算法。</p>
+                <div class="info-box">
+                    <p><strong>💡 依赖安装：</strong>推荐使用 v5 版本，API 更加清晰和完善。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">依赖安装</h3>
+                <pre><code>go get github.com/golang-jwt/jwt/v5@latest</code></pre>
+
+                <h3 style="margin: 16px 0 8px">基本使用</h3>
+                <pre><code>package main
+
+import (
+    "fmt"
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func main() {
+    // 创建 Token
+    token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+        "sub": "user123",
+        "name": "张三",
+        "role": "admin",
+        "exp":  1717286400,
+        "iat":  1717200000,
+    })
+
+    // 签名
+    secretKey := []byte("my-secret-key")
+    tokenString, err := token.SignedString(secretKey)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("Token:", tokenString)
+
+    // 验证和解析
+    parsedToken, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
+        return secretKey, nil
+    })
+
+    if claims, ok := parsedToken.Claims.(jwt.MapClaims); ok && parsedToken.Valid {
+        fmt.Println("User:", claims["name"])
+        fmt.Println("Role:", claims["role"])
+    }
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">支持的签名算法</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>算法</th><th>类型</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>HS256</td><td>对称</td><td>HMAC SHA256，速度快</td></tr>
+                            <tr><td>HS384</td><td>对称</td><td>HMAC SHA384</td></tr>
+                            <tr><td>HS512</td><td>对称</td><td>HMAC SHA512</td></tr>
+                            <tr><td>RS256</td><td>非对称</td><td>RSA SHA256，支持公钥验证</td></tr>
+                            <tr><td>RS384</td><td>非对称</td><td>RSA SHA384</td></tr>
+                            <tr><td>RS512</td><td>非对称</td><td>RSA SHA512</td></tr>
+                            <tr><td>ES256</td><td>非对称</td><td>ECDSA SHA256，更短签名</td></tr>
+                            <tr><td>ES384</td><td>非对称</td><td>ECDSA SHA384</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 对称 vs 非对称</div>
+                    <p>对称算法（HS256）使用相同密钥签名和验证，适合单机部署。<br>
+                    非对称算法（RS256）使用私钥签名、公钥验证，适合分布式场景。</p>
+                </div>`
+            },
+            {
+                title: "Go 实战：签发与验证",
+                content: `<p>本章节展示完整的 JWT 签发和验证实战代码。</p>
+                <div class="info-box">
+                    <p><strong>💡 场景：</strong>用户登录后获取 Token，后续请求携带 Token 进行身份验证。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">JWT 工具函数</h3>
+                <pre><code>package jwtutil
+
+import (
+    "errors"
+    "time"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+var (
+    ErrTokenExpired = errors.New("token 已过期")
+    ErrTokenInvalid = errors.New("token 无效")
+)
+
+// Claims 自定义声明
+type Claims struct {
+    UserID   string   \`json:"user_id"\`
+    Username string   \`json:"username"\`
+    Role     string   \`json:"role"\`
+    jwt.RegisteredClaims
+}
+
+// GenToken 生成 Token
+func GenToken(userID, username, role, secretKey string, expiration time.Duration) (string, error) {
+    claims := Claims{
+        UserID:   userID,
+        Username: username,
+        Role:     role,
+        RegisteredClaims: jwt.RegisteredClaims{
+            ExpiresAt: jwt.NewNumericDate(time.Now().Add(expiration)),
+            IssuedAt:  jwt.NewNumericDate(time.Now()),
+            NotBefore: jwt.NewNumericDate(time.Now()),
+            Issuer:    "my-app",
+            Subject:   userID,
+        },
+    }
+
+    token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+    return token.SignedString([]byte(secretKey))
+}
+
+// ParseToken 解析并验证 Token
+func ParseToken(tokenString, secretKey string) (*Claims, error) {
+    token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(t *jwt.Token) (interface{}, error) {
+        return []byte(secretKey), nil
+    })
+
+    if err != nil {
+        if errors.Is(err, jwt.ErrTokenExpired) {
+            return nil, ErrTokenExpired
+        }
+        return nil, ErrTokenInvalid
+    }
+
+    if claims, ok := token.Claims.(*Claims); ok && token.Valid {
+        return claims, nil
+    }
+
+    return nil, ErrTokenInvalid
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">HTTP 中间件</h3>
+                <pre><code>package middleware
+
+import (
+    "net/http"
+    "strings"
+
+    "my-app/jwtutil"
+)
+
+func JWTAuth(secretKey string) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            authHeader := r.Header.Get("Authorization")
+            if authHeader == "" {
+                http.Error(w, "缺少 Authorization Header", http.StatusUnauthorized)
+                return
+            }
+
+            // 提取 Bearer token
+            parts := strings.SplitN(authHeader, " ", 2)
+            if len(parts) != 2 || parts[0] != "Bearer" {
+                http.Error(w, "Authorization Header 格式错误", http.StatusUnauthorized)
+                return
+            }
+
+            tokenString := parts[1]
+
+            // 验证 Token
+            claims, err := jwtutil.ParseToken(tokenString, secretKey)
+            if err != nil {
+                http.Error(w, err.Error(), http.StatusUnauthorized)
+                return
+            }
+
+            // 将用户信息存入 Context
+            ctx := r.Context()
+            ctx = context.WithValue(ctx, "user_id", claims.UserID)
+            ctx = context.WithValue(ctx, "username", claims.Username)
+            ctx = context.WithValue(ctx, "role", claims.Role)
+
+            next.ServeHTTP(w, r.WithContext(ctx))
+        })
+    }
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">使用示例</h3>
+                <pre><code>package main
+
+import (
+    "net/http"
+    "my-app/middleware"
+)
+
+func main() {
+    secretKey := "my-super-secret-key-change-in-production"
+
+    http.Handle("/api/users", middleware.JWTAuth(secretKey)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        userID := r.Context().Value("user_id")
+        w.Write([]byte("Hello, User: " + userID.(string)))
+    })))
+
+    http.ListenAndServe(":8080", nil)
+}</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 建议</div>
+                    <p>将 secretKey 放在环境变量中，不要硬编码在代码里。生产环境建议使用 RS256 非对称算法。</p>
+                </div>`
+            },
+            {
+                title: "Token 刷新策略",
+                content: `<p>JWT 是无状态的，一旦签发就无法主动撤销。为了提高安全性，需要合理的刷新策略。</p>
+                <div class="info-box">
+                    <p><strong>💡 问题引出：</strong>Token 过期时间设短了，用户体验差；设长了，安全性风险大。如何平衡？</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">Access Token + Refresh Token</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    双 Token 策略                                  │
+│                                                              │
+│  Access Token：                                               │
+│  - 有效期短（15分钟 - 1小时）                                  │
+│  - 用于访问受保护资源                                          │
+│  - 不能刷新                                                   │
+│                                                              │
+│  Refresh Token：                                              │
+│  - 有效期长（7天 - 30天）                                     │
+│  - 只能用于获取新的 Access Token                               │
+│  - 可以撤销                                                   │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">Go 实现刷新机制</h3>
+                <pre><code>package auth
+
+import (
+    "time"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+const (
+    AccessTokenExpiration  = 15 * time.Minute
+    RefreshTokenExpiration = 7 * 24 * time.Hour
+)
+
+type TokenPair struct {
+    AccessToken  string
+    RefreshToken string
+}
+
+// GenTokenPair 生成 Token 对
+func GenTokenPair(userID, username, role, secretKey string) (*TokenPair, error) {
+    accessToken, err := GenToken(userID, username, role, secretKey, AccessTokenExpiration)
+    if err != nil {
+        return nil, err
+    }
+
+    refreshToken, err := GenToken(userID, username, role, secretKey, RefreshTokenExpiration)
+    if err != nil {
+        return nil, err
+    }
+
+    return &TokenPair{
+        AccessToken:  accessToken,
+        RefreshToken: refreshToken,
+    }, nil
+}
+
+// RefreshAccessToken 使用 Refresh Token 获取新的 Access Token
+func RefreshAccessToken(refreshToken, secretKey string) (string, error) {
+    claims, err := ParseToken(refreshToken, secretKey)
+    if err != nil {
+        return "", err
+    }
+
+    // 生成新的 Access Token
+    newAccessToken, err := GenToken(
+        claims.UserID,
+        claims.Username,
+        claims.Role,
+        secretKey,
+        AccessTokenExpiration,
+    )
+    if err != nil {
+        return "", err
+    }
+
+    return newAccessToken, nil
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">刷新流程</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    Token 刷新流程                                │
+│                                                              │
+│  1. Access Token 过期，客户端收到 401                         │
+│  2. 客户端使用 Refresh Token 请求刷新                         │
+│  3. 服务端验证 Refresh Token，颁发新的 Access Token           │
+│  4. 客户端使用新 Access Token 重试请求                        │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 何时需要刷新？</div>
+                    <p>建议在 Access Token 过期前 5 分钟就发起刷新，这样用户可以无感知地续期。</p>
+                </div>`
+            },
+            {
+                title: "常见安全问题",
+                content: `<p>JWT 使用不当会引入安全风险，以下是常见的安全问题和解决方案。</p>
+                <div class="info-box">
+                    <p><strong>💡 安全无小事：</strong>JWT 签名只是防篡改，不代表内容可信。敏感数据不要放在 Payload 中。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">1. 签名密钥强度</h3>
+                <div class="danger-box">
+                    <div class="danger-title">⚠️ 风险</div>
+                    <p>使用弱密钥（如 <code>secret</code>、<code>password</code>）容易被暴力破解。</p>
+                </div>
+                <pre><code># 错误示例
+secretKey := "secret"  // 太弱！
+
+# 正确示例
+secretKey := os.Getenv("JWT_SECRET_KEY")
+// 生产环境建议：至少 32 字节随机字符串</code></pre>
+
+                <h3 style="margin: 16px 0 8px">2. 不验证签名</h3>
+                <div class="danger-box">
+                    <div class="danger-title">⚠️ 风险</div>
+                    <p>跳过签名验证会让攻击者可以伪造任意 Token。</p>
+                </div>
+                <pre><code># 错误示例 - 不验证签名
+token, _ := jwt.Parse(tokenString, nil)
+
+// 正确示例
+token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(t *jwt.Token) (interface{}, error) {
+    return []byte(secretKey), nil
+})</code></pre>
+
+                <h3 style="margin: 16px 0 8px">3. 不检查过期时间</h3>
+                <div class="danger-box">
+                    <div class="danger-title">⚠️ 风险</div>
+                    <p>不检查过期时间会让旧 Token 永远可用。</p>
+                </div>
+                <pre><code>// golang-jwt/jwt v5 默认验证过期时间
+// 但需要注意 ExpiresAt 必须设置</code></pre>
+
+                <h3 style="margin: 16px 0 8px">4. 敏感数据暴露</h3>
+                <div class="danger-box">
+                    <div class="danger-title">⚠️ 风险</div>
+                    <p>Payload 是 Base64 编码，可被任何人解码。密码、银行卡号等敏感信息不要放在 JWT 中。</p>
+                </div>
+                <pre><code># 错误示例
+{
+  "sub": "user123",
+  "password": "my_secret_password"  // 敏感信息！
+}
+
+# 正确示例
+{
+  "sub": "user123",
+  "email": "user@example.com"  // 非敏感信息
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">5. 算法篡改攻击</h3>
+                <div class="danger-box">
+                    <div class="danger-title">⚠️ 风险</div>
+                    <p>攻击者可能修改 Header 中的算法为 <code>none</code>，绕过签名验证。</p>
+                </div>
+                <pre><code># 正确示例 - 指定期望的算法
+token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(t *jwt.Token) (interface{}, error) {
+    if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+        return nil, errors.New("unexpected signing method")
+    }
+    return []byte(secretKey), nil
+})</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 安全检查清单</div>
+                    <p>1. 使用强密钥（至少 32 字节）<br>
+                    2. 始终验证签名<br>
+                    3. 检查过期时间<br>
+                    4. 不存储敏感数据<br>
+                    5. 指定期望的签名算法</p>
+                </div>`
+            },
+            {
+                title: "Token 黑名单机制",
+                content: `<p>虽然 JWT 是无状态的，但有些场景下需要"主动失效"Token（如用户注销、修改密码）。可以通过黑名单机制实现。</p>
+                <div class="info-box">
+                    <p><strong>💡 解决方案：</strong>使用 Redis 存储已撤销的 Token ID（jti），验证时检查是否在黑名单中。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">黑名单设计</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    Token 黑名单机制                               │
+│                                                              │
+│  存储结构：                                                   │
+│  Key: jwt:blacklist:{jti}                                    │
+│  Value: 1                                                    │
+│  TTL: Token 剩余有效期                                        │
+│                                                              │
+│  验证流程：                                                   │
+│  1. 解析 Token，提取 jti                                     │
+│  2. 检查 Redis 中是否存在 jwt:blacklist:{jti}                 │
+│  3. 存在 → 拒绝请求；不存在 → 继续验证                         │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">Go 实现</h3>
+                <pre><code>package blacklist
+
+import (
+    "context"
+    "time"
+
+    "github.com/golang-jwt/jwt/v5"
+    "github.com/redis/go-redis/v9"
+)
+
+type TokenBlacklist struct {
+    client *redis.Client
+}
+
+func NewTokenBlacklist(client *redis.Client) *TokenBlacklist {
+    return &TokenBlacklist{client: client}
+}
+
+// Add 将 Token 加入黑名单
+func (b *TokenBlacklist) Add(ctx context.Context, claims *jwt.RegisteredClaims) error {
+    key := "jwt:blacklist:" + claims.ID
+    ttl := time.Until(claims.ExpiresAt.Time)
+    return b.client.Set(ctx, key, "1", ttl).Err()
+}
+
+// IsBlacklisted 检查 Token 是否在黑名单中
+func (b *TokenBlacklist) IsBlacklisted(ctx context.Context, claims *jwt.RegisteredClaims) (bool, error) {
+    key := "jwt:blacklist:" + claims.ID
+    result, err := b.client.Exists(ctx, key).Result()
+    if err != nil {
+        return false, err
+    }
+    return result > 0, nil
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">使用中间件</h3>
+                <pre><code>package middleware
+
+import (
+    "net/http"
+
+    "my-app/blacklist"
+    "my-app/jwtutil"
+)
+
+func JWTBlacklistAuth(secretKey string, bl *blacklist.TokenBlacklist) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            // ... 提取和解析 Token ...
+
+            claims, err := jwtutil.ParseToken(tokenString, secretKey)
+            if err != nil {
+                http.Error(w, err.Error(), http.StatusUnauthorized)
+                return
+            }
+
+            // 检查黑名单
+            blacklisted, err := bl.IsBlacklisted(r.Context(), claims.RegisteredClaims)
+            if err != nil || blacklisted {
+                http.Error(w, "token 已撤销", http.StatusUnauthorized)
+                return
+            }
+
+            // ... 继续处理 ...
+        })
+    }
+}</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 权衡</div>
+                    <p>黑名单机制破坏了 JWT 的无状态特性，需要额外的存储。如果不需要"立即失效"，可以仅依赖过期时间。</p>
+                </div>`
+            },
+            {
+                title: "多端登录与会话管理",
+                content: `<p>实际应用中，通常需要支持多端登录、管理用户会话。</p>
+                <div class="info-box">
+                    <p><strong>💡 场景：</strong>用户修改密码后，应该使其他设备上的 Token 失效。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">会话存储设计</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    会话存储设计                                    │
+│                                                              │
+│  表：user_sessions                                            │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │ id           │ user_id │ device    │ token_hash │ iat  │  │
+│  ├────────────────────────────────────────────────────────┤  │
+│  │ sess_001     │ user123 │ iPhone    │ hash_xxx   │ 时间 │  │
+│  │ sess_002     │ user123 │ Android   │ hash_yyy   │ 时间 │  │
+│  │ sess_003     │ user123 │ Web       │ hash_zzz   │ 时间 │  │
+│  └────────────────────────────────────────────────────────┘  │
+│                                                              │
+│  每条会话记录可以独立管理（查看、撤销）                         │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">设备指纹</h3>
+                <pre><code>type Session struct {
+    ID        string    // 会话 ID（作为 jti）
+    UserID    string    // 用户 ID
+    Device    string    // 设备标识
+    TokenHash string    // Token 哈希（用于撤销）
+    CreatedAt time.Time // 创建时间
+    ExpiresAt time.Time // 过期时间
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">撤销特定设备</h3>
+                <pre><code>// 撤销指定会话
+func RevokeSession(ctx context.Context, db *sql.DB, sessionID string) error {
+    _, err := db.ExecContext(ctx,
+        "UPDATE user_sessions SET revoked = true WHERE id = ?",
+        sessionID,
+    )
+    return err
+}
+
+// 撤销所有其他设备
+func RevokeOtherDevices(ctx context.Context, db *sql.DB, userID, currentSessionID string) error {
+    _, err := db.ExecContext(ctx,
+        "UPDATE user_sessions SET revoked = true WHERE user_id = ? AND id != ?",
+        userID, currentSessionID,
+    )
+    return err
+}</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <p>1. 记录设备信息，便于用户管理<br>
+                    2. 提供"查看登录设备"功能<br>
+                    3. 提供"退出其他设备"功能<br>
+                    4. 敏感操作要求重新验证</p>
+                </div>`
+            },
+            {
+                title: "OAuth 2.0 中的 JWT",
+                content: `<p>JWT 广泛应用于 OAuth 2.0 协议中，特别是 Access Token 和 ID Token 的实现。</p>
+                <div class="info-box">
+                    <p><strong>💡 OAuth 2.0：</strong>授权框架，允许第三方应用访问用户资源，JWT 是常用的令牌格式。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">OAuth 2.0 角色</h3>
+                <ul>
+                    <li><strong>Resource Owner</strong>：资源所有者（用户）</li>
+                    <li><strong>Client</strong>：第三方应用</li>
+                    <li><strong>Authorization Server</strong>：授权服务器</li>
+                    <li><strong>Resource Server</strong>：资源服务器</li>
+                </ul>
+
+                <h3 style="margin: 16px 0 8px">授权流程</h3>
+                <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                 OAuth 2.0 + JWT 流程                            │
+│                                                              │
+│  1. 用户点击"使用 Google 登录"                                 │
+│  2. 跳转至 Google 授权页面                                    │
+│  3. 用户授权                                                  │
+│  4. Google 回调带 authorization_code                          │
+│  5. 后端用 code 换取 access_token + id_token                  │
+│  6. 验证 id_token，获取用户信息                               │
+│  7. 创建/关联本地账户                                        │
+│  8. 颁发自己的 JWT                                            │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+                <h3 style="margin: 16px 0 8px">ID Token 验证</h3>
+                <pre><code>// 验证 Google ID Token
+import (
+    "github.com/golang-jwt/jwt/v5"
+    "google.golang.org/api/oauth2/v2"
+)
+
+func VerifyGoogleIDToken(idToken string) (*oauth2.Idinfo, error) {
+    // Google 的公钥端点
+    const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
+
+    // 使用 Google 的公钥验证
+    client := &http.Client{}
+    resp, err := client.Get(googleCertsURL)
+    // ... 验证逻辑 ...
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">JWT 作为 Access Token</h3>
+                <pre><code>// Access Token Payload 示例
+{
+  "sub": "user123",
+  "scope": "read write",
+  "client_id": "my-app",
+  "iss": "https://auth.example.com",
+  "exp": 1717286400,
+  "jti": "unique-token-id"
+}</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 提示</div>
+                    <p>OAuth 2.0 是一个复杂的协议，实际使用建议使用成熟的授权库。</p>
+                </div>`
+            },
+            {
+                title: "Go 实战：完整登录流程",
+                content: `<p>本章节展示一个完整的用户登录+JWT 认证的实战案例。</p>
+                <div class="info-box">
+                    <p><strong>💡 整体架构：</strong>登录接口 → 验证密码 → 签发 Token → 受保护接口验证 Token。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">项目结构</h3>
+                <pre><code>my-app/
+├── main.go
+├── handlers/
+│   ├── auth.go
+│   └── user.go
+├── middleware/
+│   └── jwt.go
+├── jwtutil/
+│   └── token.go
+└── models/
+    └── user.go</code></pre>
+
+                <h3 style="margin: 16px 0 8px">models/user.go</h3>
+                <pre><code>package models
+
+type User struct {
+    ID           int64  \`json:"id"\`
+    Username     string \`json:"username"\`
+    PasswordHash string \`json:"-"\`
+    CreatedAt    string \`json:"created_at"\`
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">handlers/auth.go</h3>
+                <pre><code>package handlers
+
+import (
+    "encoding/json"
+    "net/http"
+    "time"
+
+    "my-app/jwtutil"
+    "my-app/models"
+    "golang.org/x/crypto/bcrypt"
+)
+
+type AuthHandler struct {
+    secretKey string
+    issuer    string
+}
+
+func NewAuthHandler(secretKey, issuer string) *AuthHandler {
+    return &AuthHandler{
+        secretKey: secretKey,
+        issuer:    issuer,
+    }
+}
+
+type LoginRequest struct {
+    Username string \`json:"username"\`
+    Password string \`json:"password"\`
+}
+
+type LoginResponse struct {
+    AccessToken  string \`json:"access_token"\`
+    RefreshToken string \`json:"refresh_token"\`
+    ExpiresIn    int64  \`json:"expires_in"\`
+}
+
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+    var req LoginRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "invalid request", http.StatusBadRequest)
+        return
+    }
+
+    // 查询用户
+    user, err := models.GetUserByUsername(r.Context(), req.Username)
+    if err != nil {
+        http.Error(w, "invalid credentials", http.StatusUnauthorized)
+        return
+    }
+
+    // 验证密码
+    if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
+        http.Error(w, "invalid credentials", http.StatusUnauthorized)
+        return
+    }
+
+    // 生成 Token 对
+    accessToken, err := jwtutil.GenToken(
+        user.ID,
+        user.Username,
+        h.secretKey,
+        15*time.Minute,
+    )
+    if err != nil {
+        http.Error(w, "failed to generate token", http.StatusInternalServerError)
+        return
+    }
+
+    refreshToken, err := jwtutil.GenToken(
+        user.ID,
+        user.Username,
+        h.secretKey,
+        7*24*time.Hour,
+    )
+    if err != nil {
+        http.Error(w, "failed to generate token", http.StatusInternalServerError)
+        return
+    }
+
+    json.NewEncoder(w).Encode(LoginResponse{
+        AccessToken:  accessToken,
+        RefreshToken: refreshToken,
+        ExpiresIn:    int64(15 * time.Minute / time.Second),
+    })
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">handlers/user.go</h3>
+                <pre><code>package handlers
+
+import (
+    "encoding/json"
+    "net/http"
+)
+
+type UserHandler struct{}
+
+func NewUserHandler() *UserHandler {
+    return &UserHandler{}
+}
+
+func (h *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
+    userID := r.Context().Value("user_id")
+    username := r.Context().Value("username")
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "id":       userID,
+        "username": username,
+    })
+}</code></pre>
+
+                <h3 style="margin: 16px 0 8px">main.go</h3>
+                <pre><code>package main
+
+import (
+    "net/http"
+
+    "my-app/handlers"
+    "my-app/middleware"
+)
+
+func main() {
+    secretKey := "my-secret-key"
+    issuer := "my-app"
+
+    authHandler := handlers.NewAuthHandler(secretKey, issuer)
+    userHandler := handlers.NewUserHandler()
+
+    // 公开接口
+    http.HandleFunc("/api/login", authHandler.Login)
+
+    // 受保护接口
+    http.Handle("/api/profile",
+        middleware.JWTAuth(secretKey)(
+            http.HandlerFunc(userHandler.GetProfile),
+        ),
+    )
+
+    http.ListenAndServe(":8080", nil)
+}</code></pre>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 总结</div>
+                    <p>1. 密码使用 bcrypt 加密存储<br>
+                    2. Access Token 有效期短（15分钟）<br>
+                    3. Refresh Token 有效期长（7天）<br>
+                    4. 敏感操作需要额外验证</p>
+                </div>`
+            },
+            {
+                title: "面试重点总结",
+                content: `<p>本章节汇总 JWT 面试中最常问的核心问题。</p>
+                <h3 style="margin: 16px 0 8px">Q1：JWT 的构成？</h3>
+                <p>JWT 由三部分组成：Header（算法和类型）、Payload（声明）、Signature（签名）。用点号分隔。</p>
+
+                <h3 style="margin: 16px 0 8px">Q2：JWT 为什么能防篡改？</h3>
+                <p>签名是使用 Header 中指定的算法和密钥，对 Base64 编码后的 Header 和 Payload 计算得出的。如果修改了 Payload，签名就会变化，服务端验证时会发现不匹配。</p>
+
+                <h3 style="margin: 16px 0 8px">Q3：JWT 的缺点？</h3>
+                <ul>
+                    <li>一旦签发无法主动撤销（除非引入黑名单）</li>
+                    <li>Payload 是 Base64 编码，可被解码，不能存放敏感信息</li>
+                    <li>Token 可能被窃取使用</li>
+                </ul>
+
+                <h3 style="margin: 16px 0 8px">Q4：Token 过期了怎么办？</h3>
+                <p>使用 Refresh Token 重新获取 Access Token，或让用户重新登录。</p>
+
+                <h3 style="margin: 16px 0 8px">Q5：如何保证 JWT 的安全性？</h3>
+                <ul>
+                    <li>使用强密钥（至少 32 字节）</li>
+                    <li>始终验证签名</li>
+                    <li>检查过期时间</li>
+                    <li>不存放敏感信息</li>
+                    <li>指定期望的签名算法（防算法篡改）</li>
+                    <li>使用 HTTPS 传输</li>
+                </ul>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>优先级</th><th>知识点</th><th>面试问法</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>★★★★★</td><td>JWT 构成原理</td><td>三部分分别是什么，签名怎么算</td></tr>
+                            <tr><td>★★★★★</td><td>认证流程</td><td>签发和验证流程描述</td></tr>
+                            <tr><td>★★★★☆</td><td>安全问题与防护</td><td>常见安全问题和解决方案</td></tr>
+                            <tr><td>★★★★☆</td><td>刷新策略</td><td>Access + Refresh Token</td></tr>
+                            <tr><td>★★★☆☆</td><td>黑名单机制</td><td>如何实现主动失效</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 加分知识点</div>
+                    <p>能说出 OAuth 2.0 中 JWT 的应用、非对称算法签名、与 Session 的对比。</p>
+                </div>`
+            }
+        ];
+
+        let currentChapter = 0;
+
+        function renderChapter(index) {
+            const chapter = chapters[index];
+            document.getElementById('chapterNumber').textContent = index + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('currentChapter').textContent = index + 1;
+            document.getElementById('progressBar').style.width =
+                ((index + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = index === 0;
+            document.getElementById('footerPrev').disabled = index === 0;
+            document.getElementById('nextChapter').disabled = index === chapters.length - 1;
+            document.getElementById('footerNext').disabled = index === chapters.length - 1;
+
+            document.querySelectorAll('.chapter-index-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapter + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapter = newIndex;
+                renderChapter(currentChapter);
+            }
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+
+            if (dropdown.classList.contains('show')) {
+                renderChapterIndex();
+            }
+        }
+
+        function renderChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, i) => `
+                <div class="chapter-index-item ${i === currentChapter ? 'active' : ''}"
+                     onclick="goToChapter(${i})">
+                    <span class="idx">${i + 1}</span>
+                    <span>${ch.title}</span>
+                </div>
+            `).join('');
+        }
+
+        function goToChapter(index) {
+            currentChapter = index;
+            renderChapter(currentChapter);
+            document.getElementById('chapterIndexDropdown').classList.remove('show');
+            document.getElementById('chapterIndexBtn').classList.remove('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                navigateChapter(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                navigateChapter(-1);
+            }
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        document.getElementById('totalChapters').textContent = chapters.length;
+        renderChapter(0);
+    </script>
+</body>
+</html>

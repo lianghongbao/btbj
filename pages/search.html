@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索 — 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">跳过导航，直达内容</a>
+    <!-- 导航栏 -->
+    <header class="navbar" id="navbar">
+        <div class="navbar-inner">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">编</span>
+                编图笔记
+            </a>
+            <nav class="nav-links" id="navLinks">
+                <a href="../index.html">首页</a>
+                <a href="articles.html">文章</a>
+                <a href="short-url.html">短链服务</a>
+                <a href="about.html">关于</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="切换主题" title="切换深色/浅色模式">
+                    <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" id="main-content">
+        <!-- 页面标题 -->
+        <div class="page-header page-header reveal">
+            <h1 class="page-title">搜索</h1>
+            <p class="page-subtitle">查找你感兴趣的技术文章</p>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-page-section reveal reveal-delay-1">
+            <div class="search-input-group">
+                <input type="text" id="searchInput" name="q" autocomplete="off" aria-label="搜索文章" placeholder="输入关键词搜索文章标题、正文或标签…">
+                <button class="btn btn-primary" onclick="performSearch()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                    搜索
+                </button>
+            </div>
+        </div>
+
+        <!-- 热门搜索 -->
+        <div class="hot-search reveal reveal-delay-2" id="hotSearch">
+            <p class="hot-search-label">热门搜索</p>
+            <div class="hot-tags" id="hotTags"></div>
+        </div>
+
+        <!-- 搜索结果 -->
+        <div class="hidden" id="searchResults">
+            <div class="results-header"><span id="resultsCount"></span></div>
+            <div class="articles-list reveal-stagger" id="resultsList"></div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="empty-state empty-state-creative hidden" id="emptyState">
+            <div class="empty-state-illustration" aria-hidden="true">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="26" cy="26" r="20" stroke="var(--text-tertiary)" stroke-width="1.5" opacity="0.3"/>
+                    <path d="M40 40L54 54" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+                    <path d="M18 26H34M26 18V34" stroke="var(--accent-muted)" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+                    <circle cx="26" cy="26" r="3" fill="var(--accent)" opacity="0.6"/>
+                </svg>
+            </div>
+            <p class="empty-state-title">未找到相关内容</p>
+            <p class="empty-state-hint">试试调整关键词或浏览热门标签</p>
+            <div class="empty-state-suggestions">
+                <span>试试搜索：</span>
+                <a href="search.html?q=Go">Go</a>
+                <a href="search.html?q=JavaScript">JavaScript</a>
+                <a href="search.html?q=Vue">Vue</a>
+                <a href="search.html?q=Docker">Docker</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <nav class="footer-nav">
+                <a href="../index.html">首页</a>
+                <a href="articles.html">文章</a>
+                <a href="short-url.html">短链服务</a>
+                <a href="about.html">关于</a>
+            </nav>
+            <p class="footer-copyright">&copy; 2026 编图笔记</p>
+        </div>
+    </footer>
+
+    <!-- 回到顶部 -->
+    <button class="back-to-top" id="backToTop" aria-label="回到顶部" title="回到顶部">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+    </button>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSearchPage();
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') performSearch();
+            });
+        });
+    </script>
+</body>
+</html>

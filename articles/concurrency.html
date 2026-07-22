@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度解析进程、线程与协程 - 编图笔记</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --primary-hover: #E55A00;
+            --primary-light: #FFF4E6;
+
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+
+            --bg-page: #FAFBFC;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --text-muted: #9CA3AF;
+
+            --code-bg: #1E2937;
+            --code-text: #E5E7EB;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --transition-fast: 200ms ease;
+            --transition-normal: 300ms ease-out;
+
+            --chapter-number-size: 72px;
+            --navbar-height: 64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-page);
+            min-height: 100vh;
+        }
+
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+
+        .nav-links { display: flex; gap: 32px; }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width var(--transition-fast);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after { width: 100%; }
+        .nav-links a.active { color: var(--primary); }
+
+        .mobile-menu-btn {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-menu-btn span {
+            width: 24px;
+            height: 2px;
+            background: var(--text-primary);
+            transition: var(--transition-fast);
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, #FF6600 0%, #E55A00 100%);
+            padding: 56px 24px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        .module-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 5%;
+            width: 280px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                135deg,
+                transparent,
+                transparent 8px,
+                rgba(255,255,255,0.08) 8px,
+                rgba(255,255,255,0.08) 16px
+            );
+            pointer-events: none;
+        }
+
+        .concurrency-decoration {
+            position: absolute;
+            right: 8%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 180px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .module-header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .module-badge svg { width: 14px; height: 14px; }
+
+        .module-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .module-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 32px;
+            background: rgba(255,255,255,0.4);
+        }
+
+        .stat-item:last-child::after { display: none; }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: white;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 2px;
+        }
+
+        .learning-medal {
+            position: absolute;
+            right: 48px;
+            bottom: 48px;
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 10;
+        }
+
+        .medal-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: medal-float 6s ease-in-out infinite;
+        }
+
+        @keyframes medal-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateY(10deg); }
+        }
+
+        .medal-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 4px 20px rgba(255, 165, 0, 0.4),
+                inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+            border: 3px solid #FFD700;
+        }
+
+        .medal-face::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+            background: linear-gradient(to bottom, #FFD700, #FFA500);
+            border-radius: 15px 15px 0 0;
+            border-top: 2px solid #FFF;
+            border-left: 2px solid #FFF;
+            border-right: 2px solid #FFF;
+        }
+
+        .medal-text {
+            color: #8B4513;
+            font-weight: 700;
+            font-size: 0.7rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .medal-number {
+            font-size: 1.5rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .learning-medal { display: none; }
+            .module-stats { gap: 24px; }
+            .stat-item::after { display: none; }
+            .module-title { font-size: 1.8rem; }
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .chapter-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .chapter-nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chapter-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-nav-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .chapter-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chapter-nav-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .chapter-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .chapter-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .chapter-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #E5E7EB;
+        }
+
+        .chapter-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--chapter-number-size);
+            height: var(--chapter-number-size);
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .card-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .card-content p {
+            margin-bottom: 16px;
+        }
+
+        .card-content ul, .card-content ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .card-content li {
+            margin-bottom: 10px;
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card-content h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 16px 0;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CC 100%);
+            border: 1px solid #FFE066;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .highlight-box .highlight-title {
+            font-weight: 600;
+            color: #B8860B;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .deep-box {
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E9FC 100%);
+            border: 1px solid #87CEEB;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .deep-box .deep-title {
+            font-weight: 600;
+            color: #0066CC;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-layout {
+            background: #F0F0F0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+        }
+
+        td {
+            padding: 12px 16px;
+            border: 1px solid #E5E7EB;
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: #F8F9FA;
+        }
+
+        .flow-diagram {
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        .flow-diagram pre {
+            text-align: left;
+            display: inline-block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+            border-radius: 4px;
+            transition: width var(--transition-normal);
+        }
+
+        .nav-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .nav-footer-btn {
+            flex: 1;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-footer-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-footer-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .nav-footer-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid #E5E7EB;
+        }
+
+        .nav-footer-btn.secondary:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid #E5E7EB;
+            padding: 24px;
+            text-align: center;
+            margin-top: 48px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .back-home svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chapter-index {
+            position: relative;
+        }
+
+        .chapter-index-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chapter-index-btn svg {
+            width: 14px;
+            height: 14px;
+            transition: transform var(--transition-fast);
+        }
+
+        .chapter-index-btn.open svg {
+            transform: rotate(180deg);
+        }
+
+        .chapter-index-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .chapter-index-dropdown.show {
+            display: block;
+        }
+
+        .chapter-index-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .chapter-index-item:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .chapter-index-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .chapter-index-item .idx {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: flex; }
+            .chapter-card { padding: 20px; }
+            .chapter-number {
+                width: 56px;
+                height: 56px;
+                font-size: 1.5rem;
+            }
+            .chapter-index-dropdown {
+                left: auto;
+                right: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">编图笔记</a>
+            <nav class="nav-links">
+                <a href="../index.html">首页</a>
+                <a href="../pages/articles.html">文章</a>
+                <a href="../pages/search.html">搜索</a>
+                <a href="../pages/short-url.html">短链服务</a>
+                <a href="../pages/about.html">关于</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <section class="module-header">
+        <svg class="concurrency-decoration" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        <div class="learning-medal">
+            <div class="medal-inner">
+                <div class="medal-face">
+                    <div class="medal-text">并发基础</div>
+                    <div class="medal-number">3</div>
+                    <div class="medal-text">合一</div>
+                </div>
+            </div>
+        </div>
+        <div class="module-header-content">
+            <div class="module-badge">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                并发编程
+            </div>
+            <h1 class="module-title">深度解析进程、线程与协程</h1>
+            <p class="module-subtitle">进程 · 线程 · 协程 · Go Goroutine · Python asyncio · Java Thread</p>
+            <div class="module-stats">
+                <div class="stat-item">
+                    <div class="stat-value">40</div>
+                    <div class="stat-label">分钟</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">章节</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">6</div>
+                    <div class="stat-label">语言对比</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="content-wrapper">
+        <nav class="chapter-navigation">
+            <div class="chapter-nav-left">
+                <a href="../index.html" class="back-home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    首页
+                </a>
+                <button class="chapter-nav-btn" id="prevChapter" onclick="navigateChapter(-1)">
+                    <span>←</span> 上一章
+                </button>
+            </div>
+            <div class="chapter-nav-right">
+                <div class="chapter-index">
+                    <button class="chapter-index-btn" id="chapterIndexBtn" onclick="toggleChapterIndex()">
+                        目录
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div class="chapter-index-dropdown" id="chapterIndexDropdown"></div>
+                </div>
+                <div class="chapter-nav-info">
+                    第 <span id="currentChapter">1</span> / <span id="totalChapters">14</span> 章
+                </div>
+                <button class="chapter-nav-btn" id="nextChapter" onclick="navigateChapter(1)">
+                    下一章 <span>→</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="chapter-card" id="chapterContent">
+            <div class="chapter-number" id="chapterNumber">1</div>
+            <h2 class="card-title" id="cardTitle">进程基础</h2>
+            <div class="card-content" id="cardContent"></div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+
+        <div class="nav-footer">
+            <button class="nav-footer-btn secondary" onclick="navigateChapter(-1)" id="footerPrev">
+                ← 上一章
+            </button>
+            <button class="nav-footer-btn primary" onclick="navigateChapter(1)" id="footerNext">
+                下一章 →
+            </button>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="../index.html" class="back-home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            回到首页
+        </a>
+        <p>&copy; 2026 编图笔记 · 并发编程系列</p>
+    </footer>
+
+    <script>
+        const chapters = [
+            {
+                title: "进程基础",
+                content: `<p><strong>进程（Process）</strong>是操作系统分配资源的基本单位，是程序运行时的实体。每个进程都有独立的地址空间、文件描述符、寄存器等资源。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>进程就像一个个独立的工厂，每个工厂有自己的厂房、机器、仓库。工厂之间互不干扰，一个工厂爆炸不会影响另一个。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">进程的特征</h3>
+                <ul>
+                    <li><strong>独立性</strong>：每个进程拥有独立的地址空间，一个进程崩溃不会影响其他进程</li>
+                    <li><strong>动态性</strong>：进程是程序执行的活动实体，有创建、运行、死亡的生命周期</li>
+                    <li><strong>并发性</strong>：多个进程可以在单核 CPU 上交替执行，也可以在多核 CPU 上并行执行</li>
+                    <li><strong>异步性</strong>：每个进程按照各自独立的、不可预知的速度向前推进</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">进程的五种状态</h3>
+                <div class="flow-diagram">
+<pre>                    ┌─────────┐
+                    │  创建   │
+                    └────┬────┘
+                         │
+                         ▼
+┌─────────┐  事件发生  ┌─────────┐  等待事件  ┌────────┐
+│  终止   │ ◄──────── │ 运行    │ ◄──────── │ 就绪   │
+└─────────┘            └────┬────┘            └────────┘
+                            │                     ▲
+                            │                     │
+                            ▼                     │
+                      ┌─────────┐                 │
+                      │  阻塞   │─────────────────┘
+                      └─────────┘   事件完成
+</pre>
+                </div>
+                <ul>
+                    <li><strong>创建态</strong>：进程正在被创建</li>
+                    <li><strong>就绪态</strong>：进程已准备好运行，只等 CPU</li>
+                    <li><strong>运行态</strong>：进程正在 CPU 上执行</li>
+                    <li><strong>阻塞态</strong>：进程等待某事件（如 I/O）发生</li>
+                    <li><strong>终止态</strong>：进程执行完毕，资源被回收</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 关键点</div>
+                    <p>进程是资源分配的基本单位，线程是 CPU 调度的基本单位。</p>
+                </div>`
+            },
+            {
+                title: "进程间通信",
+                content: `<p>由于进程拥有独立的地址空间，进程间通信需要依赖操作系统提供的机制。</p>
+                <h3 style="margin: 16px 0 8px">常见的进程间通信（IPC）方式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>方式</th><th>原理</th><th>优点</th><th>缺点</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>管道（Pipe）</td><td>内核缓冲区，单向数据流</td><td>简单</td><td>只能单向通信，无名管道只能亲缘进程</td></tr>
+                            <tr><td>命名管道（FIFO）</td><td>有名字的管道，可用于任意进程</td><td>可用于任意进程</td><td>效率低，不适合大数据</td></tr>
+                            <tr><td>消息队列</td><td>内核消息链表</td><td>可发送结构化数据</td><td>有上限，不适合大数据</td></tr>
+                            <tr><td>共享内存</td><td>映射同一块物理内存</td><td>速度最快</td><td>需要同步，数据量有限</td></tr>
+                            <tr><td>信号量</td><td>计数器，协调进程访问</td><td>实现同步</td><td>不能直接传递数据</td></tr>
+                            <tr><td>Socket</td><td>网络通信，也可本地</td><td>功能强大，可跨机器</td><td>编程复杂，开销大</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 速度对比：</strong>共享内存 > 消息队列 > 管道 > Socket</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">共享内存示意</h3>
+                <div class="flow-diagram">
+<pre>进程 A                          进程 B
+┌─────────┐                    ┌─────────┐
+│ 虚拟地址 │                    │ 虚拟地址 │
+│ 空间 A   │                    │ 空间 B   │
+└────┬────┘                    └────┬────┘
+     │                              │
+     │◄────── 同一块物理内存 ──────►│
+     │                              │
+     └─────────── 内核 ─────────────┘
+</pre>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 最佳实践</div>
+                    <p>共享内存是最快的 IPC 方式，但需要配合信号量实现同步，避免竞态条件。</p>
+                </div>`
+            },
+            {
+                title: "线程基础",
+                content: `<p><strong>线程（Thread）</strong>是进程内的执行单元，是 CPU 调度的基本单位。一个进程可以包含多个线程，这些线程共享进程的地址空间和资源。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>进程就像工厂，线程就像工厂里的工人。工人共享工厂的食堂、仓库，但每个工人有自己的工作台（栈）。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">线程 vs 进程</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>进程</th><th>线程</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>资源分配</td><td>资源分配的基本单位</td><td>共享进程资源</td></tr>
+                            <tr><td>地址空间</td><td>独立的地址空间</td><td>共享进程的地址空间</td></tr>
+                            <tr><td>开销</td><td>创建/切换开销大</td><td>创建/切换开销小</td></tr>
+                            <tr><td>通信</td><td>需要 IPC 机制</td><td>可以直接读写共享数据</td></tr>
+                            <tr><td>可靠性</td><td>一个进程崩溃不影响其他</td><td>一个线程崩溃导致整个进程崩溃</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">线程的组成</h3>
+                <ul>
+                    <li><strong>线程 ID</strong>：唯一标识</li>
+                    <li><strong>寄存器组</strong>：程序计数器 PC、栈指针 SP 等</li>
+                    <li><strong>栈</strong>：保存局部变量，每个线程独立</li>
+                    <li><strong>调度状态</strong>：就绪、运行、阻塞等</li>
+                </ul>
+                <p><strong>共享的内容：</strong>代码段、数据段、打开的文件、信号处理器、当前工作目录等</p>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 核心区别</div>
+                    <p>进程是隔离的，线程是共享的。线程切换比进程切换快 10-100 倍。</p>
+                </div>`
+            },
+            {
+                title: "线程同步机制",
+                content: `<p>线程共享进程的资源和地址空间，因此需要同步机制来避免竞态条件。</p>
+                <h3 style="margin: 16px 0 8px">常见的线程同步方式</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>方式</th><th>适用场景</th><th>特点</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>互斥锁（Mutex）</td><td>保护共享资源</td><td>一次只能一个线程访问</td></tr>
+                            <tr><td>读写锁（RWLock）</td><td>读多写少场景</td><td>多个读并发，写独占</td></tr>
+                            <tr><td>条件变量（Condition）</td><td>等待某个条件</td><td>配合互斥锁使用</td></tr>
+                            <tr><td>信号量（Semaphore）</td><td>控制并发数量</td><td>计数器可以大于 1</td></tr>
+                            <tr><td>自旋锁（Spinlock）</td><td>锁时间很短的场景</td><td>忙等待，不释放 CPU</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">互斥锁示例</h3>
+                <pre>// C++ 互斥锁示例
+#include &lt;mutex&gt;
+
+std::mutex mtx;
+int counter = 0;
+
+void increment() {
+    mtx.lock();        // 加锁
+    counter++;         // 临界区
+    mtx.unlock();      // 解锁
+}
+
+// C++11 简化写法（RAII）
+void increment_safe() {
+    std::lock_guard&lt;std::mutex&gt; lock(mtx);  // 自动加锁解锁
+    counter++;
+}</pre>
+                <h3 style="margin: 16px 0 8px">死锁的必要条件</h3>
+                <ul>
+                    <li><strong>互斥条件</strong>：资源一次只能被一个线程持有</li>
+                    <li><strong>持有并等待</strong>：线程持有资源同时等待其他资源</li>
+                    <li><strong>不可抢占</strong>：资源不能被强制释放</li>
+                    <li><strong>循环等待</strong>：形成资源请求环路</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 避免死锁：</strong>按固定顺序获取锁、设置超时、使用锁层次结构</p>
+                </div>`
+            },
+            {
+                title: "协程基础",
+                content: `<p><strong>协程（Coroutine）</strong>是用户态的轻量级线程，调度由程序自己控制，不需要操作系统介入。协程在用户态完成切换，开销远小于线程切换。</p>
+                <div class="info-box">
+                    <p><strong>💡 通俗类比：</strong>线程像外卖小哥，每次送餐都要打电话给平台（系统调用）。协程像同事之间传递文件，直接交接，不用平台介入。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">协程 vs 线程</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>对比项</th><th>线程</th><th>协程</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>调度者</td><td>操作系统内核</td><td>程序（用户态）</td></tr>
+                            <tr><td>切换开销</td><td>需要用户态/内核态切换</td><td>只是程序计数器和栈的切换</td></tr>
+                            <tr><td>并发数量</td><td>数千个已是极限</td><td>可以轻松支持数十万个</td></tr>
+                            <tr><td>系统资源</td><td>占用系统内核数据结构</td><td>只占用少量内存</td></tr>
+                            <tr><td>调度方式</td><td>抢占式</td><td>协作式（一般）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">协程的分类</h3>
+                <ul>
+                    <li><strong>对称协程</strong>：所有协程平等，可以切换到任意其他协程</li>
+                    <li><strong>非对称协程</strong>：有主从关系，一般切换到调用者或调度器</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 核心优势</div>
+                    <p>协程的最大优势是<strong>极高的并发能力</strong>。一个线程可以运行数十万个协程，特别适合 I/O 密集型任务。</p>
+                </div>`
+            },
+            {
+                title: "Go Goroutine",
+                content: `<p><strong>Goroutine</strong>是 Go 语言实现的协程，是 Go 并发编程的核心。与传统协程相比，Goroutine 由 Go 运行时（runtime）管理，支持自动调度。</p>
+                <h3 style="margin: 16px 0 8px">Goroutine 特性</h3>
+                <ul>
+                    <li><strong>轻量级</strong>：初始栈仅 2KB，可动态增长</li>
+                    <li><strong>由 Go 调度器管理</strong>：不需要操作系统直接调度</li>
+                    <li><strong>多路复用</strong>：少量 OS 线程上运行大量 Goroutine</li>
+                    <li><strong>通信靠 Channel</strong>：避免共享内存的坑</li>
+                </ul>
+                <pre>// 创建 Goroutine
+go func() {
+    fmt.Println("这是 Goroutine")
+}()
+
+// Channel 通信
+ch := make(chan int)
+go func() {
+    ch <- 42  // 发送数据
+}()
+result := &lt;-ch  // 接收数据</pre>
+                <h3 style="margin: 16px 0 8px">Go 调度器（GPM 模型）</h3>
+                <div class="flow-diagram">
+<pre>  G（Goroutine）         G（Goroutine）
+   │                       │
+   ▼                       ▼
+  P（Processor）◄──────── P（Processor）
+   │                       │
+   ▼                       ▼
+  M（Machine/OS Thread）◄── M（Machine/OS Thread）
+   │
+   ▼
+  内核
+</pre>
+                </div>
+                <ul>
+                    <li><strong>G</strong>：Goroutine，执行的函数</li>
+                    <li><strong>P</strong>：Processor，运行 G 的上下文</li>
+                    <li><strong>M</strong>：Machine，操作系统线程</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 工作窃取：</strong>当某个 P 的本地队列为空时，会从其他 P 的队列偷取一半 Goroutine 来执行，实现负载均衡。</p>
+                </div>`
+            },
+            {
+                title: "Python asyncio",
+                content: `<p><strong>asyncio</strong>是 Python 的异步编程框架，提供协程、事件循环、任务等功能，用于处理高并发 I/O 任务。</p>
+                <h3 style="margin: 16px 0 8px">asyncio 核心概念</h3>
+                <ul>
+                    <li><strong>协程函数</strong>：async def 定义的函数</li>
+                    <li><strong>事件循环</strong>：驱动协程执行的循环</li>
+                    <li><strong>Task</strong>：协程的包装器，用于跟踪状态</li>
+                    <li><strong>Future</strong>：表示异步操作的最终结果</li>
+                </ul>
+                <pre>import asyncio
+
+# 协程函数
+async def fetch_data():
+    await asyncio.sleep(1)  # 模拟 I/O
+    return {"data": "result"}
+
+async def main():
+    # 创建任务
+    task = asyncio.create_task(fetch_data())
+
+    # 并发执行多个协程
+    results = await asyncio.gather(
+        fetch_data(),
+        fetch_data(),
+        fetch_data()
+    )
+    print(results)
+
+asyncio.run(main())</pre>
+                <h3 style="margin: 16px 0 8px">async/await 用法</h3>
+                <ul>
+                    <li><strong>async</strong>：定义协程函数</li>
+                    <li><strong>await</strong>：挂起当前协程，等待协程完成</li>
+                    <li><strong>asyncio.gather</strong>：并发执行多个协程</li>
+                    <li><strong>asyncio.create_task</strong>：创建任务并行执行</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 注意事项</div>
+                    <p>asyncio 是单线程并发，多个协程在同一个线程内交替执行。适用于 I/O 密集型任务，不适用于 CPU 密集型任务。</p>
+                </div>`
+            },
+            {
+                title: "Java 线程",
+                content: `<p>Java 从早期就支持多线程编程，提供了丰富的线程管理和同步机制。</p>
+                <h3 style="margin: 16px 0 8px">创建线程的方式</h3>
+                <pre>// 方式1：继承 Thread
+class MyThread extends Thread {
+    public void run() {
+        System.out.println("Thread running");
+    }
+}
+
+// 方式2：实现 Runnable
+class MyRunnable implements Runnable {
+    public void run() {
+        System.out.println("Runnable running");
+    }
+}
+
+// 方式3：实现 Callable（带返回值）
+class MyCallable implements Callable&lt;Integer&gt; {
+    public Integer call() {
+        return 42;
+    }
+}
+
+// 使用
+Thread t1 = new MyThread();
+Thread t2 = new Thread(new MyRunnable());
+FutureTask&lt;Integer&gt; ft = new FutureTask&lt;&gt;(new MyCallable());
+Thread t3 = new Thread(ft);
+t1.start(); t2.start(); t3.start();</pre>
+                <h3 style="margin: 16px 0 8px">线程池</h3>
+                <pre>import java.util.concurrent.*;
+
+ExecutorService pool = Executors.newFixedThreadPool(4);
+
+pool.execute(() -&gt; {
+    System.out.println("Task 1");
+});
+
+Future&lt;String&gt; future = pool.submit(() -&gt; {
+    return "Task 2 result";
+});
+
+String result = future.get();  // 阻塞等待结果
+pool.shutdown();</pre>
+                <h3 style="margin: 16px 0 8px">JUC 并发工具</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>工具类</th><th>作用</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>CountDownLatch</td><td>倒计时闩，线程等待直到计数为 0</td></tr>
+                            <tr><td>CyclicBarrier</td><td>循环栅栏，所有线程到达后一起继续</td></tr>
+                            <tr><td>Semaphore</td><td>信号量，控制并发数量</td></tr>
+                            <tr><td>Exchanger</td><td>线程间交换数据</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box">
+                    <p><strong>💡 建议：</strong>实际开发中推荐使用线程池（ExecutorService）而不是直接创建线程，避免资源耗尽。</p>
+                </div>`
+            },
+            {
+                title: "并发模型对比",
+                content: `<p>不同语言采用不同的并发模型，各有优劣。</p>
+                <h3 style="margin: 16px 0 8px">主流并发模型</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>模型</th><th>代表语言/框架</th><th>特点</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>线程模型</td><td>Java, C++</td><td>直接使用 OS 线程，性能好但开销大</td></tr>
+                            <tr><td>Goroutine 模型</td><td>Go</td><td>用户态调度，高并发低开销</td></tr>
+                            <tr><td>Actor 模型</td><td>Erlang, Akka</td><td>消息传递，无共享内存</td></tr>
+                            <tr><td>async/await 模型</td><td>Python, JavaScript</td><td>单线程事件循环，协程调度</td></tr>
+                            <tr><td>CSP 模型</td><td>Go（Channel）</td><td>通过 Channel 通信</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 style="margin: 16px 0 8px">选型建议</h3>
+                <ul>
+                    <li><strong>高并发 I/O</strong>：Go Goroutine、Python asyncio、Node.js</li>
+                    <li><strong>CPU 密集型</strong>：Java 多线程、C++ 多线程</li>
+                    <li><strong>分布式/容错</strong>：Erlang/Elixir Actor 模型</li>
+                    <li><strong>简单脚本</strong>：Python asyncio</li>
+                    <li><strong>高并发服务</strong>：Go（天生高并发）</li>
+                </ul>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 核心原则</div>
+                    <p><strong>I/O 密集型</strong>选协程，<strong>CPU 密集型</strong>选多线程。根据业务场景选择合适的并发模型。</p>
+                </div>`
+            },
+            {
+                title: "常见并发问题",
+                content: `<p>并发编程带来性能提升的同时，也引入了一系列复杂的问题。</p>
+                <h3 style="margin: 16px 0 8px">竞态条件（Race Condition）</h3>
+                <p>多个线程对共享资源的访问顺序导致结果不确定。</p>
+                <pre>// 竞态条件示例
+int count = 0;
+
+// 线程 A                  // 线程 B
+count++;                  count++;
+
+// 结果可能不是 2，因为 ++ 操作不是原子的
+// 实际执行：LOAD -> INC -> STORE</pre>
+                <h3 style="margin: 16px 0 8px">死锁（Deadlock）</h3>
+                <p>多个线程相互等待对方释放资源，形成循环等待。</p>
+                <div class="flow-diagram">
+<pre>线程 A                          线程 B
+├─ 获取锁 1                     ├─ 获取锁 2
+├─ 等待锁 2 ──────────────────►│
+│                                ├─ 等待锁 1 ──────────────────►│
+└─────── 死锁 ──────────────────────────────────────────────────┘</pre>
+                </div>
+                <h3 style="margin: 16px 0 8px">活锁（Livelock）</h3>
+                <p>线程一直在改变状态，但无法向前推进。比如两个人在走廊相遇互相让路，结果同时让到同一边。</p>
+                <h3 style="margin: 16px 0 8px">解决方案</h3>
+                <ul>
+                    <li><strong>避免共享数据</strong>：使用 CSP/Actor 模型，通信代替共享</li>
+                    <li><strong>使用锁但按顺序</strong>：多个锁按固定顺序获取</li>
+                    <li><strong>设置超时</strong>：避免无限等待</li>
+                    <li><strong>死锁检测</strong>：JVM 提供死锁检测工具</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 Go 的建议：</strong>尽量使用 Channel 通信而非共享内存，"不要通过共享内存来通信，应该通过通信来共享内存"。</p>
+                </div>`
+            },
+            {
+                title: "性能优化建议",
+                content: `<h3 style="margin: 16px 0 8px">CPU 密集型优化</h3>
+                <ul>
+                    <li><strong>使用线程池</strong>：避免频繁创建销毁线程</li>
+                    <li><strong>绑定 CPU</strong>：将线程绑定到特定 CPU 核心，减少切换</li>
+                    <li><strong>减少锁竞争</strong>：缩小临界区、使用无锁算法</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">I/O 密集型优化</h3>
+                <ul>
+                    <li><strong>使用协程</strong>：大量并发连接时用协程替代线程</li>
+                    <li><strong>异步 I/O</strong>：非阻塞式读写</li>
+                    <li><strong>连接池</strong>：复用数据库/Redis 连接</li>
+                </ul>
+                <h3 style="margin: 16px 0 8px">通用优化策略</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>策略</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>减少锁粒度</td><td>只锁必要的代码段</td></tr>
+                            <tr><td>读写分离</td><td>读多写少用读写锁</td></tr>
+                            <tr><td>本地缓存</td><td>ThreadLocal 减少共享</td></tr>
+                            <tr><td>批量操作</td><td>减少 I/O 次数</td></tr>
+                            <tr><td>分散热点</td><td>哈希分流减少竞争</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 性能监控</div>
+                    <p>优化前先测量：CPU 火焰图、内存分析、锁竞争分析。避免过早优化。</p>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li style="margin-bottom: 8px;">能说清楚<strong>进程、线程、协程</strong>的区别和联系</li>
+                        <li style="margin-bottom: 8px;">理解<strong>线程同步</strong>的几种方式（锁、信号量、条件变量）</li>
+                        <li style="margin-bottom: 8px;">掌握<strong>死锁</strong>的必要条件和解决方法</li>
+                        <li style="margin-bottom: 8px;">了解<strong>Go Goroutine</strong>的调度原理</li>
+                        <li style="margin-bottom: 8px;">理解<strong>协程</strong>相比线程的优势</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见面试题</h3>
+                <ul>
+                    <li><strong>Q: 进程和线程的区别？</strong><br>A: 进程是资源分配单位，线程是 CPU 调度单位。线程共享进程资源，开销更小。</li>
+                    <li><strong>Q: 协程和线程的区别？</strong><br>A: 线程由 OS 调度，协程由程序调度。协程在用户态切换，开销更小，并发能力更强。</li>
+                    <li><strong>Q: 什么是死锁？如何避免？</strong><br>A: 四个必要条件：互斥、持有并等待、不可抢占、循环等待。避免方法：按固定顺序加锁、设置超时、使用锁层次结构。</li>
+                    <li><strong>Q: Go GMP 模型是什么？</strong><br>A: G（Goroutine）、P（Processor）、M（Machine/线程）。P 是 G 和 M 的中介，实现调度器的多路复用。</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 建议：</strong>能画图就画图，面试官喜欢看图！重点理解原理，而不是背答案。</p>
+                </div>`
+            },
+            {
+                title: "并发底层原理与 CPU 缓存",
+                content: `<p>现代 CPU 的并发性能很大程度上取决于缓存架构。理解 CPU 缓存和内存模型对于编写高性能并发程序至关重要。</p>
+                <div class="info-box">
+                    <p><strong>💡 缓存层级：</strong>CPU 缓存分为 L1、L2、L3 三级，L1 最快但最小，L3 最慢但最大。缓存行（Cache Line）是缓存的最小单位，通常为 64 字节。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">CPU 缓存架构</h3>
+                <div class="memory-layout">
+                    <pre><code>CPU 缓存层级示意图:
+
+┌─────────────────────────────────────────────────────────────────┐
+│                            CPU Core 0                            │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │  Registers: 最快访问，纳秒级                                  ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                              ▲                                  │
+│                              │                                 │
+│  ┌───────────────────────────┴───────────────────────────────┐│
+│  │                     L1 Cache (Core Local)                  ││
+│  │  ├── L1d: Data Cache (32KB) - 数据缓存                      ││
+│  │  └── L1i: Instruction Cache (32KB) - 指令缓存              ││
+│  │  延迟: ~4 cycles                                           ││
+│  └───────────────────────────┬───────────────────────────────┘│
+│                              │                                 │
+│  ┌───────────────────────────┴───────────────────────────────┐│
+│  │                     L2 Cache (Core Local)                  ││
+│  │  256KB - 1MB                                              ││
+│  │  延迟: ~12 cycles                                         ││
+│  └───────────────────────────┬───────────────────────────────┘│
+│                              │                                 │
+│  ┌───────────────────────────┴───────────────────────────────┐│
+│  │                     L3 Cache (Shared)                      ││
+│  │  所有 Core 共享，典型 8-64MB                               ││
+│  │  延迟: ~40 cycles                                         ││
+│  └───────────────────────────┬───────────────────────────────┘│
+│                              │                                 │
+│  ┌───────────────────────────┴───────────────────────────────┐│
+│  │                        Main Memory                        ││
+│  │  DDR4: 50-100ns                                           ││
+│  └───────────────────────────────────────────────────────────┘│
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+                </div>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：缓存行与伪共享</div>
+                    <p>缓存行是 CPU 缓存和内存交互的最小单位。当多线程修改同一缓存行的不同变量时，会导致缓存失效：</p>
+                    <div class="memory-layout">
+                        <pre><code>伪共享问题:
+
+┌─────────────────────────────────────────────────────────────────┐
+│  缓存行 (64 bytes)                                              │
+│  ┌────────────────┬────────────────┬────────────────┐           │
+│  │  var a (8B)    │  var b (8B)    │  var c (48B)   │           │
+│  └────────────────┴────────────────┴────────────────┘           │
+│                    ▲                    ▲                       │
+│                    │                    │                       │
+│               Thread 1 写           Thread 2 读                 │
+│               修改了 var a          读取了 var b                │
+│                    │                    │                       │
+│                    ▼                    ▼                       │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ CPU0 看到 var a 失效          CPU1 看到 var b 失效          ││
+│  │ 触发缓存同步                  触发缓存同步                 ││
+│  │ 性能急剧下降！                性能急剧下降！                ││
+│  └─────────────────────────────────────────────────────────────┘│
+└─────────────────────────────────────────────────────────────────┘
+
+解决方案：填充缓存行，让每个变量独占缓存行
+
+// 伪共享示例
+struct {
+    var a int64  // 线程1 修改
+    var b int64  // 线程2 修改
+    var c int64  // 线程3 修改
+} CacheLine;
+
+// 填充解决
+struct {
+    var a int64
+    _ [56]byte  // 填充，使 a 独占缓存行
+    var b int64
+    _ [56]byte  // 填充，使 b 独占缓存行
+} NoFalseSharing;</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">内存屏障与可见性</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>屏障类型</th><th>作用</th><th>典型场景</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>StoreLoad</td><td>防止重排 store 和后续 load</td><td>写后读</td></tr>
+                            <tr><td>LoadLoad</td><td>防止重排两个 load</td><td>依赖读取</td></tr>
+                            <tr><td>StoreStore</td><td>防止重排两个 store</td><td>多线程写入</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 volatile 的作用</div>
+                    <p>volatile 确保：<br>
+                    1. <strong>可见性</strong>：修改后立即写回主存，读取时从主存读<br>
+                    2. <strong>禁止重排</strong>：编译器不能重排 volatile 操作<br>
+                    注意：volatile 不能保证原子性！</p>
+                </div>`
+            },
+            {
+                title: "分布式并发与一致性模型",
+                content: `<p>在分布式系统中，并发问题变得更加复杂。本章介绍分布式并发的基础概念和一致性模型。</p>
+                <div class="info-box">
+                    <p><strong>💡 分布式挑战：</strong>分布式系统中的并发需要考虑网络延迟、节点故障、时钟同步等问题，比单机并发复杂得多。</p>
+                </div>
+                <h3 style="margin: 16px 0 8px">CAP 定理</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>特性</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Consistency (一致性)</td><td>所有节点看到相同的数据</td></tr>
+                            <tr><td>Availability (可用性)</td><td>每个请求都能得到响应</td></tr>
+                            <tr><td>Partition Tolerance (分区容错)</td><td>网络分区时仍能运行</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>CAP 定理指出：三者只能同时满足两个。通常在 P 的基础上选择 C 或 A：</p>
+                <div class="deep-box">
+                    <div class="deep-title">🔍 深入理解：一致性模型</div>
+                    <div class="memory-layout">
+                        <pre><code>一致性模型强度对比:
+
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                 │
+│  强一致性 (Linearizability)  ◀── 最强                          │
+│  │                                                         │
+│  │  所有操作串行化，任何时刻所有节点看到相同数据               │
+│  │  实现代价高，性能差                                        │
+│  ▼                                                         │
+│  顺序一致性 (Sequential Consistency)                           │
+│  │                                                         │
+│  │  操作按某种全局顺序执行，但不必是实时的                    │
+│  │  分布式事务常用 2PC/3PC 实现                               │
+│  ▼                                                         │
+│  因果一致性 (Causal Consistency)                               │
+│  │                                                         │
+│  │  只保证有因果关系的操作顺序一致                            │
+│  │  无因果关系的操作可以重排                                  │
+│  ▼                                                         │
+│  最终一致性 (Eventual Consistency)    ◀── 最弱                 │
+│                                                                 │
+│  │  不保证立即一致，但保证最终会一致                          │
+│  │  DNS、CDN、 DynamoDB 等采用                                │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+                    </div>
+                </div>
+                <h3 style="margin: 16px 0 8px">分布式锁实现</h3>
+                <pre><code>// Redis 分布式锁实现
+func acquireLock(redis *Client, key string, ttl time.Duration) bool {
+    // SETNX + EXPIRE 组合，非原子性
+    ok, _ := redis.SetNX(key, "1", ttl).Result()
+    return ok
+}
+
+// Lua 脚本保证原子性
+// 使用 Lua 脚本保证原子性：SETNX + EXPIRE 一步完成
+// if redis.call('setnx', KEYS[1], ARGV[1]) == 1 then
+//     redis.call('expire', KEYS[1], ARGV[2])
+//     return 1
+// else
+//     return 0
+// end
+
+// Redlock 算法：多数节点共识
+// 1. 向 N 个 Redis 实例发送 SETNX
+// 2. 超过 N/2+1 成功才认为获得锁
+// 3. 失败时向所有实例释放锁</code></pre>
+                <div class="highlight-box">
+                    <div class="highlight-title">🔑 分布式一致性问题</div>
+                    <p><strong>竞态条件</strong>：多个节点同时修改同一数据<br>
+                    <strong>解决方案</strong>：分布式锁、乐观锁（版本号 CAS）、队列串行化</p>
+                </div>`
+            },
+            {
+                title: "面试小贴士",
+                content: `<div class="highlight-box">
+                    <div class="highlight-title">🎯 面试重点</div>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li style="margin-bottom: 8px;">能说清楚<strong>进程、线程、协程</strong>的区别和联系</li>
+                        <li style="margin-bottom: 8px;">理解<strong>线程同步</strong>的几种方式（锁、信号量、条件变量）</li>
+                        <li style="margin-bottom: 8px;">掌握<strong>死锁</strong>的必要条件和解决方法</li>
+                        <li style="margin-bottom: 8px;">了解<strong>Go Goroutine</strong>的调度原理</li>
+                        <li style="margin-bottom: 8px;">理解<strong>协程</strong>相比线程的优势</li>
+                    </ul>
+                </div>
+                <h3 style="margin: 16px 0 8px">常见面试题</h3>
+                <ul>
+                    <li><strong>Q: 进程和线程的区别？</strong><br>A: 进程是资源分配单位，线程是 CPU 调度单位。线程共享进程资源，开销更小。</li>
+                    <li><strong>Q: 协程和线程的区别？</strong><br>A: 线程由 OS 调度，协程由程序调度。协程在用户态切换，开销更小，并发能力更强。</li>
+                    <li><strong>Q: 什么是死锁？如何避免？</strong><br>A: 四个必要条件：互斥、持有并等待、不可抢占、循环等待。避免方法：按固定顺序加锁、设置超时、使用锁层次结构。</li>
+                    <li><strong>Q: Go GMP 模型是什么？</strong><br>A: G（Goroutine）、P（Processor）、M（Machine/线程）。P 是 G 和 M 的中介，实现调度器的多路复用。</li>
+                </ul>
+                <div class="info-box">
+                    <p><strong>💡 建议：</strong>能画图就画图，面试官喜欢看图！重点理解原理，而不是背答案。</p>
+                </div>`
+            }
+        ];
+
+        let currentChapterIndex = 0;
+
+        function updateChapter() {
+            const chapter = chapters[currentChapterIndex];
+            document.getElementById('currentChapter').textContent = currentChapterIndex + 1;
+            document.getElementById('totalChapters').textContent = chapters.length;
+            document.getElementById('chapterNumber').textContent = currentChapterIndex + 1;
+            document.getElementById('cardTitle').textContent = chapter.title;
+            document.getElementById('cardContent').innerHTML = chapter.content;
+            document.getElementById('progressBar').style.width = ((currentChapterIndex + 1) / chapters.length * 100) + '%';
+
+            document.getElementById('prevChapter').disabled = currentChapterIndex === 0;
+            document.getElementById('nextChapter').disabled = currentChapterIndex === chapters.length - 1;
+            document.getElementById('footerPrev').disabled = currentChapterIndex === 0;
+            document.getElementById('footerNext').disabled = currentChapterIndex === chapters.length - 1;
+
+            updateChapterIndexList();
+        }
+
+        function toggleChapterIndex() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            dropdown.classList.toggle('show');
+            btn.classList.toggle('open');
+        }
+
+        function updateChapterIndexList() {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            dropdown.innerHTML = chapters.map((ch, idx) => `
+                <div class="chapter-index-item ${idx === currentChapterIndex ? 'active' : ''}" onclick="jumpToChapter(${idx})">
+                    <span class="idx">${idx + 1}</span>
+                    ${ch.title}
+                </div>
+            `).join('');
+        }
+
+        function jumpToChapter(idx) {
+            currentChapterIndex = idx;
+            updateChapter();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toggleChapterIndex();
+        }
+
+        function navigateChapter(direction) {
+            const newIndex = currentChapterIndex + direction;
+            if (newIndex >= 0 && newIndex < chapters.length) {
+                currentChapterIndex = newIndex;
+                updateChapter();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') navigateChapter(-1);
+            if (e.key === 'ArrowRight') navigateChapter(1);
+        });
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('chapterIndexDropdown');
+            const btn = document.getElementById('chapterIndexBtn');
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.classList.remove('show');
+                btn.classList.remove('open');
+            }
+        });
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileMenuBtn && navLinks) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        updateChapter();
+    </script>
+</body>
+</html>
